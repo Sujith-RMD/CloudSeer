@@ -51,9 +51,11 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
     spike_at = None
 
     for _, row in forecast_df.iterrows():
+        # Predicts in naive UTC; convert back to naive IST before formatting
+        ist_time = row["ds"] + pd.Timedelta(hours=5, minutes=30)
         forecast_list.append(
             {
-                "timestamp": row["ds"].isoformat() + "Z",
+                "timestamp": ist_time.isoformat() + "+05:30",
                 "predicted_cost": round(row["yhat"], 5),
                 "lower": round(row["yhat_lower"], 5),
                 "upper": round(row["yhat_upper"], 5),
@@ -62,7 +64,7 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
         if row["yhat"] > 1.5 * current_avg and row["yhat_lower"] > current_avg:
             if not spike_warning:
                 spike_warning = True
-                spike_at = row["ds"].isoformat() + "Z"
+                spike_at = ist_time.isoformat() + "+05:30"
 
     return {"forecast": forecast_list, "spike_warning": spike_warning, "spike_at": spike_at}
 
