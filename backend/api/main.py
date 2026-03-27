@@ -1,14 +1,14 @@
-"""FastAPI entrypoint."""
-
-from __future__ import annotations
-
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from api.routes import metrics
 
-from .routes import anomalies, forecast, metrics, remediate
+app = FastAPI()
 
-app = FastAPI(title="CloudSeer API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(metrics.router, prefix="/api")
-app.include_router(forecast.router, prefix="/api")
-app.include_router(anomalies.router, prefix="/api")
-app.include_router(remediate.router, prefix="/api")
