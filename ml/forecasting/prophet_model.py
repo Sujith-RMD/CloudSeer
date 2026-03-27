@@ -50,6 +50,8 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
     spike_warning = False
     spike_at = None
 
+    current_avg = sum(d["cost_usd"] for d in historical_data) / len(historical_data) if historical_data else 0.0
+
     for _, row in forecast_df.iterrows():
         # Predicts in naive UTC, format as UTC ISO8601
         utc_time = row["ds"]
