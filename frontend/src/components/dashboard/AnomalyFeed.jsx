@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import StatusDot from "../common/StatusDot.jsx";
 
-const anomalies = [
+const demoAnomalies = [
   {
     id: 1,
     title: "EC2 Burst Spend Spike",
@@ -40,7 +40,18 @@ const severityColors = {
   low: "bg-on-surface-variant/10 text-on-surface-variant",
 };
 
-export default function AnomalyFeed() {
+export default function AnomalyFeed({ anomalies = [] }) {
+  const list = anomalies.length
+    ? anomalies.map((a, idx) => ({
+        id: idx + 1,
+        title: `${a.type} on ${a.resource_id}`,
+        description: a.claude_summary,
+        severity: a.confidence >= 0.9 ? "critical" : a.confidence >= 0.8 ? "high" : "medium",
+        confidence: Number(a.confidence || 0),
+        costImpact: `$${Number(a.cost_impact_usd || 0).toFixed(2)}/hr`,
+      }))
+    : demoAnomalies;
+
   return (
     <div className="card-base p-6">
       <div className="flex items-center justify-between mb-4">
@@ -49,12 +60,12 @@ export default function AnomalyFeed() {
         </h3>
         <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-error/10 text-error text-[11px] font-label font-medium">
           <StatusDot variant="live" className="!w-[6px] !h-[6px]" />
-          {anomalies.length} Active
+          {list.length} Active
         </span>
       </div>
 
       <div className="space-y-3">
-        {anomalies.map((a, i) => (
+        {list.map((a, i) => (
           <motion.div
             key={a.id}
             className="p-4 rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer group"

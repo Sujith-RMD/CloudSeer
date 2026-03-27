@@ -1,8 +1,8 @@
 import boto3
 from datetime import datetime, timedelta
 
-from db.timeseries_store import TimeSeriesStore
-from aws.cost_estimator import estimate_ec2_cost
+from backend.db.timeseries_store import TimeSeriesStore
+from backend.aws.cost_estimator import estimate_ec2_cost
 
 store = TimeSeriesStore()
 
@@ -26,7 +26,13 @@ for dp in response['Datapoints']:
     cpu = dp['Average']
     cost = estimate_ec2_cost(300)
 
-    store.insert(str(dp['Timestamp']), cpu, cost)
+    store.insert(
+        str(dp['Timestamp']),
+        cpu,
+        cost,
+        resource_id=INSTANCE_ID,
+        resource_type="ec2",
+    )
 
 print("✅ STORED SUCCESSFULLY")
 

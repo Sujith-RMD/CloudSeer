@@ -10,7 +10,7 @@ import {
   ReferenceLine,
 } from "recharts";
 
-const data = [
+const demoData = [
   { time: "00:00", actual: 0.018, forecast: null },
   { time: "02:00", actual: 0.015, forecast: null },
   { time: "04:00", actual: 0.016, forecast: null },
@@ -41,7 +41,16 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function ForecastChart() {
+export default function ForecastChart({ forecastData = [] }) {
+  const transformed =
+    forecastData.length > 0
+      ? forecastData.map((point) => ({
+          time: new Date(point.timestamp).toISOString().slice(11, 16),
+          actual: null,
+          forecast: point.predicted_cost,
+        }))
+      : demoData;
+
   return (
     <div className="card-base p-6">
       <div className="flex items-center justify-between mb-6">
@@ -66,7 +75,7 @@ export default function ForecastChart() {
       </div>
 
       <ResponsiveContainer width="100%" height={260}>
-        <AreaChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+        <AreaChart data={transformed} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="actualGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#85adff" stopOpacity={0.3} />

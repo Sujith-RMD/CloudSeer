@@ -21,7 +21,13 @@ def train_and_forecast(historical_data: list[dict], horizon_hours: int = 6) -> d
     synthetic_df = generate_synthetic_history(days=7)
 
     real_df = pd.DataFrame(
-        [{"ds": pd.to_datetime(d["timestamp"]), "y": d["cost_usd"]} for d in historical_data]
+        [
+            {
+                "ds": pd.to_datetime(d["timestamp"], utc=True).tz_convert(None),
+                "y": d["cost_usd"],
+            }
+            for d in historical_data
+        ]
     )
 
     combined_df = pd.concat([synthetic_df, real_df], ignore_index=True)

@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import os
 from collections import defaultdict
-
-import anthropic
 import numpy as np
 from sklearn.ensemble import IsolationForest
 
@@ -50,13 +47,17 @@ def detect_anomalies(metrics: list[dict]) -> list[dict]:
         latest_score = scores[-1]
         confidence = float(np.clip(1 - (latest_score + 0.5), 0, 1))
 
-        is_anomaly = latest_pred == -1
+        idle_minutes = sum(1 for m in resource_metrics if m.get("cpu", 0.0) < 5.0)
+        rule_idle = resource_type == "ec2" and latest.get("cpu", 0.0) < 5.0 and idle_minutes >= 10
+        is_anomaly = bool(latest_pred == -1 or rule_idle)
+        if rule_idle:
+            confidence = max(confidence, 0.9)
         anomaly_type, recommended_action, cost_impact = _classify(
             latest, resource_type, is_anomaly, resource_metrics
         )
 
         summary = (
-            _generate_claude_summary(
+            _generate_summary(
                 resource_id,
                 resource_type,
                 anomaly_type,
@@ -121,7 +122,7 @@ def _normal_result(resource_id: str) -> dict:
     }
 
 
-def _generate_claude_summary(
+def _generate_summary(
     resource_id: str,
     resource_type: str,
     anomaly_type: str,
@@ -130,40 +131,22 @@ def _generate_claude_summary(
     recommended_action: str | None,
     latest: dict,
 ) -> str:
-    """Call Claude API to generate a plain-English anomaly explanation."""
-    try:
-        client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-
-        monthly_est = round(cost_impact * 24 * 30, 2)
-
-        prompt = (
-            "You are a cloud cost intelligence assistant. Generate a concise 1-2 sentence "
-            "plain-English summary of this cloud anomaly for an operations dashboard. "
-            "Be specific with numbers. Do not use markdown.\n\n"
-            f"Resource: {resource_id} ({resource_type})\n"
-            f"Anomaly type: {anomaly_type}\n"
-            f"Confidence: {round(confidence * 100)}%\n"
-            f"Estimated cost impact: ${cost_impact:.4f}/hr\n"
-            f"Recommended action: {recommended_action}\n"
-            f"Current CPU: {latest.get('cpu', 'N/A')}%\n"
-            f"Monthly projection if unresolved: ${monthly_est}"
-        )
-
-        message = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=120,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        return message.content[0].text.strip()
-
-    except Exception:
-        type_msgs = {
-            "idle_instance": (
-                f"{resource_id} has been idle. Estimated waste: ${cost_impact:.2f}/hr."
-            ),
-            "runaway_function": (
-                f"{resource_id} is running abnormally high invocations. Concurrency limit recommended."
-            ),
-            "cost_spike": f"{resource_id} is experiencing unexpected cost spike. Manual review advised.",
-        }
-        return type_msgs.get(anomaly_type, f"Anomaly detected on {resource_id}.")
+    """Generate deterministic plain-English anomaly summary without external API calls."""
+    monthly_est = round(cost_impact * 24 * 30, 2)
+    type_msgs = {
+        "idle_instance": (
+            f"{resource_id} appears idle. Estimated waste: ${cost_impact:.2f}/hr. "
+            f"Projected monthly impact: ${monthly_est}."
+        ),
+        "runaway_function": (
+            f"{resource_id} shows unusually high invocations. "
+            f"Recommended action: {recommended_action}."
+        ),
+        "cost_spike": (
+            f"{resource_id} is experiencing a cost spike. Estimated impact: ${cost_impact:.2f}/hr."
+        ),
+    }
+    return type_msgs.get(
+        anomaly_type,
+        f"Anomaly detected on {resource_id} ({resource_type}). Confidence {round(confidence * 100)}%.",
+    )

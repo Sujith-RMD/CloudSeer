@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from aws.remediation import stop_instance
+from ...aws.remediation import stop_instance
 
 router = APIRouter()
 
