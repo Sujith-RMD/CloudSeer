@@ -2,31 +2,9 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Wrench, CheckCircle } from "lucide-react";
 
-const events = [
-  {
-    action: "Terminated rogue process",
-    resource: "i-0abc123 Node 3",
-    result: "CPU normalized to 42%",
-    time: "Today, 04:14 AM",
-    status: "success",
-  },
-  {
-    action: "Right-sized instance",
-    resource: "i-0abc123 Node 7",
-    result: "m5.xlarge → m5.large",
-    time: "Yesterday, 10:30 PM",
-    status: "success",
-  },
-  {
-    action: "Applied spot strategy",
-    resource: "i-spot-01",
-    result: "63% cost reduction",
-    time: "Oct 24, 03:15 PM",
-    status: "success",
-  },
-];
+export default function RemediationEvents({ events = [] }) {
 
-export default function RemediationEvents() {
+
   return (
     <div className="card-base p-6">
       <div className="flex items-center gap-2 mb-4">
@@ -61,3 +39,4 @@ export default function RemediationEvents() {
     </div>
   );
 }
+

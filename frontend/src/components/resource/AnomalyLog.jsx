@@ -2,31 +2,9 @@ import React from "react";
 import { motion } from "framer-motion";
 import { AlertCircle, CheckCircle, Activity } from "lucide-react";
 
-const events = [
-  {
-    icon: AlertCircle,
-    title: "CPU Usage Spike (94%)",
-    detail: "Today, 04:12 AM • Impacted 4 nodes",
-    color: "text-error",
-    dotColor: "bg-error",
-  },
-  {
-    icon: CheckCircle,
-    title: "Scaling Resolved",
-    detail: "Yesterday, 11:45 PM • Optimized fleet",
-    color: "text-tertiary",
-    dotColor: "bg-tertiary",
-  },
-  {
-    icon: Activity,
-    title: "Baseline Shift",
-    detail: "Oct 24, 09:12 PM • Seasonal pattern detected",
-    color: "text-primary",
-    dotColor: "bg-primary",
-  },
-];
+export default function AnomalyLog({ events = [] }) {
 
-export default function AnomalyLog() {
+
   return (
     <div className="card-base p-6">
       <div className="flex items-center gap-2 mb-4">
@@ -74,3 +52,4 @@ export default function AnomalyLog() {
     </div>
   );
 }
+

@@ -57,16 +57,7 @@ const severityConfig = {
 };
 
 export default function AnomalyFeed({ anomalies = [] }) {
-  const list = anomalies.length
-    ? anomalies.map((a, idx) => ({
-        id: idx + 1,
-        title: `${a.type} on ${a.resource_id}`,
-        description: a.claude_summary,
-        severity: a.confidence >= 0.9 ? "critical" : a.confidence >= 0.8 ? "high" : "medium",
-        confidence: Number(a.confidence || 0),
-        costImpact: `$${Number(a.cost_impact_usd || 0).toFixed(2)}/hr`,
-      }))
-    : demoAnomalies;
+  const list = anomalies.map((a, idx) => ({ id: idx + 1, title: `${a.type} on ${a.resource_id}`, description: a.claude_summary, severity: a.confidence >= 0.9 ? "critical" : a.confidence >= 0.8 ? "high" : "medium", confidence: Number(a.confidence || 0), costImpact: `${Number(a.cost_impact_usd || 0).toFixed(2)}/hr` }));
 
   return (
     <motion.div
@@ -167,3 +158,4 @@ export default function AnomalyFeed({ anomalies = [] }) {
     </motion.div>
   );
 }
+

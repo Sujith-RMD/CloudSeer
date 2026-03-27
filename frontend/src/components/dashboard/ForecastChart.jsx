@@ -11,20 +11,7 @@ import {
   ReferenceLine,
 } from "recharts";
 
-const demoData = [
-  { time: "00:00", actual: 0.018, forecast: null },
-  { time: "02:00", actual: 0.015, forecast: null },
-  { time: "04:00", actual: 0.016, forecast: null },
-  { time: "06:00", actual: 0.022, forecast: null },
-  { time: "08:00", actual: 0.028, forecast: null },
-  { time: "10:00", actual: 0.032, forecast: null },
-  { time: "12:00", actual: 0.030, forecast: null },
-  { time: "14:00", actual: 0.035, forecast: 0.035 },
-  { time: "16:00", actual: null, forecast: 0.038 },
-  { time: "18:00", actual: null, forecast: 0.045 },
-  { time: "20:00", actual: null, forecast: 0.042 },
-  { time: "22:00", actual: null, forecast: 0.036 },
-];
+
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -38,7 +25,7 @@ const CustomTooltip = ({ active, payload, label }) => {
         }}
       >
         <p className="text-on-surface-variant/60 font-label mb-2 text-[10px] uppercase tracking-wider">
-          {label} UTC
+          {new Date(label).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
         </p>
         {payload.map((p, i) => (
           <p
@@ -46,6 +33,7 @@ const CustomTooltip = ({ active, payload, label }) => {
             className="font-headline font-bold text-sm"
             style={{ color: p.color }}
           >
+            {p.name === 'actual' ? 'Actual: ' : 'Forecast: '}
             ${p.value?.toFixed(4)}
             <span className="text-on-surface-variant/50 font-normal text-xs">
               /hr
@@ -58,15 +46,47 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function ForecastChart({ forecastData = [] }) {
-  const transformed =
-    forecastData.length > 0
-      ? forecastData.map((point) => ({
-          time: new Date(point.timestamp).toISOString().slice(11, 16),
-          actual: null,
-          forecast: point.predicted_cost,
-        }))
-      : demoData;
+export default function ForecastChart({ forecastData = [], actualData = [] }) {
+  const timeMap = new Map();
+
+  actualData.forEach((pt) => {
+    if (!pt.timestamp) return;
+    let tStr = pt.timestamp.includes('T') ? pt.timestamp : pt.timestamp.replace(' ', 'T');
+    let tObj = new Date(tStr);
+    if (isNaN(tObj.valueOf())) return;
+    
+    // Group by minute
+    const tMs = Math.floor(tObj.getTime() / 60000) * 60000;
+
+    if (!timeMap.has(tMs)) {
+      timeMap.set(tMs, { timestamp: tMs, actual: 0, forecast: null });
+    }
+    timeMap.get(tMs).actual += (pt.cost_usd || 0);
+  });
+
+  forecastData.forEach((pt) => {
+    if (!pt.timestamp) return;
+    let tStr = pt.timestamp.includes('T') ? pt.timestamp : pt.timestamp.replace(' ', 'T');
+    let tObj = new Date(tStr);
+    if (isNaN(tObj.valueOf())) return;
+    
+    // Group by minute
+    const tMs = Math.floor(tObj.getTime() / 60000) * 60000;
+    
+    if (!timeMap.has(tMs)) {
+      timeMap.set(tMs, { timestamp: tMs, actual: null, forecast: null });
+    }
+    // Forecast is total cost, no need to sum
+    timeMap.get(tMs).forecast = pt.predicted_cost;
+  });
+
+  const sortedPoints = Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+
+  const transformed = sortedPoints.map((val) => {
+    return {
+      ...val,
+    };
+  });
 
   return (
     <motion.div
@@ -81,7 +101,7 @@ export default function ForecastChart({ forecastData = [] }) {
             Cloud Spending Forecast
           </h3>
           <p className="text-xs font-body text-on-surface-variant/60 mt-1">
-            Cost projection vs Historical usage (UTC)
+            Cost projection vs Historical usage
           </p>
         </div>
         <div className="flex items-center gap-5 text-[11px] font-label">
@@ -130,7 +150,10 @@ export default function ForecastChart({ forecastData = [] }) {
             vertical={false}
           />
           <XAxis
-            dataKey="time"
+            type="number"
+            dataKey="timestamp"
+            domain={['dataMin', 'dataMax']}
+            tickFormatter={(unixTime) => new Date(unixTime).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
             tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={{ stroke: "rgba(72,71,74,0.15)" }}
             tickLine={false}
@@ -149,20 +172,22 @@ export default function ForecastChart({ forecastData = [] }) {
               strokeDasharray: "4 4",
             }}
           />
-          <ReferenceLine
-            x="14:00"
-            stroke="rgba(133, 173, 255, 0.25)"
-            strokeDasharray="4 4"
-            strokeWidth={1.5}
-            label={{
-              value: "NOW",
-              position: "top",
-              fill: "#85adff",
-              fontSize: 9,
-              fontFamily: "Inter",
-              fontWeight: 600,
-            }}
-          />
+          {transformed.filter(t => t.actual !== null).length > 0 && (
+            <ReferenceLine
+              x={transformed.filter(t => t.actual !== null).pop()?.timestamp}
+              stroke="rgba(133, 173, 255, 0.25)"
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+              label={{
+                value: "NOW",
+                position: "top",
+                fill: "#85adff",
+                fontSize: 9,
+                fontFamily: "Inter",
+                fontWeight: 600,
+              }}
+            />
+          )}
           <Area
             type="monotone"
             dataKey="actual"
@@ -202,3 +227,4 @@ export default function ForecastChart({ forecastData = [] }) {
     </motion.div>
   );
 }
+

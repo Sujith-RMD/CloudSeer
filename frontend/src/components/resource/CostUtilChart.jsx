@@ -10,25 +10,6 @@ import {
   ReferenceDot,
 } from "recharts";
 
-const data = [];
-for (let i = 0; i < 72; i++) {
-  const hour = i;
-  const day = Math.floor(i / 24);
-  const h = i % 24;
-  const base = 55;
-  const hourFactor = 1 + 0.4 * Math.sin(((h - 6) * Math.PI) / 12);
-  const noise = (Math.random() - 0.5) * 8;
-  let cost = base * hourFactor + noise;
-
-  // Anomaly spike at hour 52
-  if (i === 52) cost = 94;
-
-  data.push({
-    hour: `${day > 0 ? `D${day + 1} ` : ""}${String(h).padStart(2, "0")}:00`,
-    cost: Math.max(30, Math.round(cost * 100) / 100),
-    isAnomaly: i === 52,
-  });
-}
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -44,7 +25,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function CostUtilChart() {
+export default function CostUtilChart({ data = [] }) {
   const anomalyPoint = data.find((d) => d.isAnomaly);
 
   return (
@@ -125,3 +106,5 @@ export default function CostUtilChart() {
     </div>
   );
 }
+
+

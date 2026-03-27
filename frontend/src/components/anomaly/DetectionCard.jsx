@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, Zap, Search } from "lucide-react";
+import { AlertTriangle, Zap, Search, Loader2 } from "lucide-react";
+import { fetchRemediate } from "../../api/client.js";
 
 const severityConfig = {
   critical: {
@@ -38,6 +39,7 @@ export default function DetectionCard({
   const sev = severityConfig[severity] || severityConfig.medium;
   const confidencePercent = (confidence * 100).toFixed(0);
   const [animatedConfidence, setAnimatedConfidence] = useState(0);
+  const [isFixing, setIsFixing] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -45,6 +47,18 @@ export default function DetectionCard({
     }, 300 + index * 100);
     return () => clearTimeout(timer);
   }, [confidencePercent, index]);
+
+  const handleAutoFix = async () => {
+    setIsFixing(true);
+    try {
+      const result = await fetchRemediate();
+      alert(`Remediation Successful: ${result.message}\nStatus: ${result.details?.status}`);
+    } catch (err) {
+      alert("Failed to auto-fix: " + err.message);
+    } finally {
+      setIsFixing(false);
+    }
+  };
 
   return (
     <motion.div
@@ -209,19 +223,21 @@ export default function DetectionCard({
           Investigate
         </motion.button>
         <motion.button
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-[#002c66]"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-[#002c66] disabled:opacity-50"
           style={{
             background: "linear-gradient(135deg, #85adff, #6e9fff)",
             boxShadow: "0 0 15px rgba(133, 173, 255, 0.15)",
           }}
-          whileHover={{
+          whileHover={!isFixing ? {
             boxShadow: "0 0 30px rgba(133, 173, 255, 0.3)",
             y: -2,
-          }}
-          whileTap={{ scale: 0.97 }}
+          } : {}}
+          whileTap={!isFixing ? { scale: 0.97 } : {}}
+          onClick={handleAutoFix}
+          disabled={isFixing}
         >
-          <Zap className="w-3.5 h-3.5" />
-          Auto-Fix
+          {isFixing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+          {isFixing ? "Fixing..." : "Auto-Fix"}
         </motion.button>
       </div>
     </motion.div>

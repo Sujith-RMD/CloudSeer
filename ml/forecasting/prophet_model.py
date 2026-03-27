@@ -42,30 +42,27 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
     model.fit(combined_df)
 
     future = model.make_future_dataframe(periods=horizon_minutes, freq="min")
-    forecast_df = model.predict(future).tail(horizon_minutes)
-
-    current_avg = combined_df["y"].tail(24).mean()
-
+    forecast_df = model.predict(future)
+    forecast_df = forecast_df.tail(horizon_minutes + 120)
     forecast_list = []
     spike_warning = False
     spike_at = None
 
     for _, row in forecast_df.iterrows():
-        # Predicts in naive UTC; convert back to naive IST before formatting
-        ist_time = row["ds"] + pd.Timedelta(hours=5, minutes=30)
+        # Predicts in naive UTC, format as UTC ISO8601
+        utc_time = row["ds"]
         forecast_list.append(
             {
-                "timestamp": ist_time.isoformat() + "+05:30",
+                "timestamp": utc_time.isoformat() + "Z",
                 "predicted_cost": round(row["yhat"], 5),
                 "lower": round(row["yhat_lower"], 5),
                 "upper": round(row["yhat_upper"], 5),
             }
         )
-        if row["yhat"] > 1.5 * current_avg and row["yhat_lower"] > current_avg:
+        if row["yhat"] > 1.5 * current_avg and row["yhat_lower"] > current_avg: 
             if not spike_warning:
                 spike_warning = True
-                spike_at = ist_time.isoformat() + "+05:30"
-
+                spike_at = utc_time.isoformat() + "Z"
     return {"forecast": forecast_list, "spike_warning": spike_warning, "spike_at": spike_at}
 
 

@@ -157,7 +157,10 @@ export default function Dashboard() {
 
       {/* Forecast chart */}
       <motion.div className="mb-8" variants={staggerItem}>
-        <ForecastChart forecastData={forecast.forecast || []} />
+        <ForecastChart 
+          forecastData={forecast.forecast || []} 
+          actualData={metrics.resources?.flatMap(r => r.metrics) || []} 
+        />
       </motion.div>
 
       {/* Bottom section: Remediations + Anomalies */}

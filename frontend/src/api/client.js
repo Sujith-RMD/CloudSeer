@@ -20,3 +20,13 @@ export async function fetchForecast(resourceId) {
 export async function fetchAnomalies() {
   return getJson("/api/anomalies");
 }
+
+export async function fetchRemediate() {
+  const response = await fetch(`${BASE_URL}/api/remediate`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new Error(`Remediation request failed: ${response.status}`);
+  }
+  return response.json();
+}

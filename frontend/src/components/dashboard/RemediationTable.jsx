@@ -2,45 +2,6 @@ import React from "react";
 import { motion } from "framer-motion";
 import { CheckCircle, RotateCcw, Wrench, ArrowUpRight } from "lucide-react";
 
-const remediations = [
-  {
-    id: 1,
-    resource: "i-0abc123",
-    type: "EC2",
-    action: "Stopped idle instance",
-    savings: "$2.40/hr",
-    status: "success",
-    time: "2 min ago",
-  },
-  {
-    id: 2,
-    resource: "my-dev-bucket-logs",
-    type: "S3",
-    action: "Cleaned stale objects",
-    savings: "$18.40",
-    status: "success",
-    time: "14 min ago",
-  },
-  {
-    id: 3,
-    resource: "checkout-lambda",
-    type: "Lambda",
-    action: "Limited concurrency to 50",
-    savings: "$0.84/hr",
-    status: "remediation",
-    time: "1 hr ago",
-  },
-  {
-    id: 4,
-    resource: "i-0def456",
-    type: "EC2",
-    action: "Downscaled from m5.xlarge",
-    savings: "$42.00/mo",
-    status: "success",
-    time: "3 hrs ago",
-  },
-];
-
 const statusConfig = {
   success: {
     color: "text-tertiary",
@@ -65,7 +26,25 @@ const statusConfig = {
   },
 };
 
-export default function RemediationTable() {
+export default function RemediationTable({ remediations = [] }) {
+  if (!remediations || remediations.length === 0) {
+    return (
+      <motion.div
+        className="card-base p-6 shimmer"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
+      >
+        <h3 className="text-lg font-headline font-bold text-on-surface mb-5">
+          Recent Remediations
+        </h3>
+        <div className="text-sm text-on-surface-variant/70 text-center py-8">
+          No recent remediations found.
+        </div>
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       className="card-base p-6 shimmer"
@@ -134,3 +113,4 @@ export default function RemediationTable() {
     </motion.div>
   );
 }
+

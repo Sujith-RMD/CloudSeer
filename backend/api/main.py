@@ -76,9 +76,8 @@ async def poll_aws():
             # Emit cost per 1-minute (60 seconds)
             cost = estimate_ec2_cost(60)
             
-            # IST is UTC + 5:30
-            ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
-            now_str = ist_now.strftime("%Y-%m-%dT%H:%M:%S") + "+05:30"
+            now_utc = datetime.utcnow()
+            now_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
             store.insert(
                 now_str,
