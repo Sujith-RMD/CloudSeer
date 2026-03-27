@@ -1,36 +1,72 @@
 import React from "react";
-import { fetchAnomalies, fetchForecast, fetchMetrics } from "../api/client.js";
-import { mockAnomalies, mockForecast, mockMetrics } from "../api/mock.js";
-import AnomalyList from "../components/AnomalyList.jsx";
-import ForecastChart from "../components/ForecastChart.jsx";
-import MetricCard from "../components/MetricCard.jsx";
-import usePolling from "../hooks/usePolling.js";
-
-const USE_MOCKS = true;
+import { motion } from "framer-motion";
+import { DollarSign, Activity, Shield } from "lucide-react";
+import MetricCard from "../components/common/MetricCard.jsx";
+import ForecastChart from "../components/dashboard/ForecastChart.jsx";
+import RemediationTable from "../components/dashboard/RemediationTable.jsx";
+import AnomalyFeed from "../components/dashboard/AnomalyFeed.jsx";
 
 export default function Dashboard() {
-  const metricsSource = USE_MOCKS ? async () => mockMetrics : fetchMetrics;
-  const forecastSource = USE_MOCKS ? async () => mockForecast : () => fetchForecast();
-  const anomaliesSource = USE_MOCKS ? async () => mockAnomalies : fetchAnomalies;
-
-  const metrics = usePolling(metricsSource, 10000, mockMetrics);
-  const forecast = usePolling(forecastSource, 15000, mockForecast);
-  const anomalies = usePolling(anomaliesSource, 10000, mockAnomalies);
-
-  const latest = metrics.data.resources?.[0]?.metrics?.slice(-1)[0];
-
   return (
-    <section className="mt-8 space-y-8">
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard label="Current CPU" value={`${latest?.cpu ?? 0}%`} hint="EC2 utilization" />
-        <MetricCard label="Estimated Cost" value={`$${latest?.cost_usd ?? 0}`} hint="Real-time proxy" />
-        <MetricCard label="Spike Warning" value={forecast.data.spike_warning ? "Yes" : "No"} hint="Next 6 hours" />
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4 }}
+    >
+      {/* Page header */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-headline font-bold text-on-surface tracking-tight">
+          Dashboard
+        </h1>
+        <p className="text-sm font-body text-on-surface-variant mt-1">
+          Real-time cloud cost intelligence across your AWS infrastructure.
+        </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ForecastChart forecast={forecast.data.forecast} spikeAt={forecast.data.spike_at} />
-        <AnomalyList anomalies={anomalies.data.anomalies} />
+      {/* Metric cards row */}
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <MetricCard
+          label="Current Hourly Cost"
+          prefix="$"
+          value="0.032"
+          suffix="/hr"
+          trend="+12%"
+          trendDirection="up"
+          trendLabel="vs yesterday"
+          glowColor="primary"
+          icon={DollarSign}
+        />
+        <MetricCard
+          label="Active Anomalies"
+          value="3"
+          trend="2 critical"
+          trendDirection="down"
+          trendLabel="need attention"
+          glowColor="error"
+          icon={Activity}
+        />
+        <MetricCard
+          label="Auto-Remediations"
+          value="12"
+          suffix="today"
+          trend="$64.20 saved"
+          trendDirection="up"
+          trendLabel="this session"
+          glowColor="tertiary"
+          icon={Shield}
+        />
       </div>
-    </section>
+
+      {/* Forecast chart */}
+      <div className="mb-6">
+        <ForecastChart />
+      </div>
+
+      {/* Bottom section: Remediations + Anomalies */}
+      <div className="grid grid-cols-[2fr_1fr] gap-6">
+        <RemediationTable />
+        <AnomalyFeed />
+      </div>
+    </motion.div>
   );
 }
