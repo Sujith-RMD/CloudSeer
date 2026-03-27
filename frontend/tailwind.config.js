@@ -91,13 +91,14 @@ module.exports = {
       },
 
       boxShadow: {
-        "glow-primary": "0 0 40px 8px rgba(133,173,255,0.06)",
-        "glow-secondary": "0 0 40px 8px rgba(172,138,255,0.06)",
-        "glow-tertiary": "0 0 40px 8px rgba(155,255,206,0.06)",
-        "glow-error": "0 0 40px 8px rgba(255,113,108,0.06)",
-        "glow-primary-strong": "0 0 20px 4px rgba(133,173,255,0.15)",
-        "glow-secondary-strong": "0 0 20px 4px rgba(172,138,255,0.15)",
-        "glow-tertiary-strong": "0 0 20px 4px rgba(155,255,206,0.15)",
+        "glow-primary": "0 0 40px 0 rgba(133, 173, 255, 0.06)",
+        "glow-primary-strong": "0 0 20px 0 rgba(133, 173, 255, 0.15)",
+        "glow-secondary": "0 0 40px 0 rgba(172, 138, 255, 0.06)",
+        "glow-secondary-strong": "0 0 20px 0 rgba(172, 138, 255, 0.15)",
+        "glow-tertiary": "0 0 40px 0 rgba(155, 255, 206, 0.08)",
+        "glow-tertiary-strong": "0 0 20px 0 rgba(155, 255, 206, 0.18)",
+        "glow-error": "0 0 40px 0 rgba(255, 113, 108, 0.08)",
+        "glow-error-strong": "0 0 20px 0 rgba(255, 113, 108, 0.20)",
         ambient: "0 4px 60px 0 rgba(0,0,0,0.4)",
       },
 
@@ -117,8 +118,8 @@ module.exports = {
 
       keyframes: {
         breathe: {
-          "0%, 100%": { transform: "scale(1)", opacity: "1" },
-          "50%": { transform: "scale(1.05)", opacity: "0.85" },
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.05)" },
         },
         fadeIn: {
           "0%": { opacity: "0" },
@@ -129,8 +130,8 @@ module.exports = {
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         pulseGlow: {
-          "0%, 100%": { boxShadow: "0 0 8px 2px rgba(133,173,255,0.2)" },
-          "50%": { boxShadow: "0 0 20px 6px rgba(133,173,255,0.4)" },
+          "0%, 100%": { transform: "scale(1)", opacity: "1" },
+          "50%": { transform: "scale(1.15)", opacity: "0.6" },
         },
       },
 

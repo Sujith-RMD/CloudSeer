@@ -1,7 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { CheckCircle, RotateCcw, Wrench } from "lucide-react";
-import StatusDot from "../common/StatusDot.jsx";
+import { CheckCircle, RotateCcw, Wrench, ArrowUpRight } from "lucide-react";
 
 const remediations = [
   {
@@ -46,18 +45,21 @@ const statusConfig = {
   success: {
     color: "text-tertiary",
     bg: "bg-tertiary/10",
+    borderColor: "rgba(155, 255, 206, 0.15)",
     label: "Success",
     Icon: CheckCircle,
   },
   remediation: {
     color: "text-primary",
     bg: "bg-primary/10",
+    borderColor: "rgba(133, 173, 255, 0.15)",
     label: "Remediation",
     Icon: Wrench,
   },
   rollback: {
     color: "text-error",
     bg: "bg-error/10",
+    borderColor: "rgba(255, 113, 108, 0.15)",
     label: "Rolled Back",
     Icon: RotateCcw,
   },
@@ -65,14 +67,27 @@ const statusConfig = {
 
 export default function RemediationTable() {
   return (
-    <div className="card-base p-6">
-      <h3 className="text-lg font-headline font-bold text-on-surface mb-4">
-        Recent Remediations
-      </h3>
+    <motion.div
+      className="card-base p-6 shimmer"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.3 }}
+    >
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-lg font-headline font-bold text-on-surface">
+          Recent Remediations
+        </h3>
+        <motion.button
+          className="text-[11px] font-label text-primary/60 hover:text-primary flex items-center gap-1 transition-colors"
+          whileHover={{ x: 2 }}
+        >
+          View All <ArrowUpRight className="w-3 h-3" />
+        </motion.button>
+      </div>
 
       <div className="space-y-0">
         {/* Header */}
-        <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-4 px-3 py-2 text-[11px] font-label text-on-surface-variant uppercase tracking-wider">
+        <div className="grid grid-cols-[1.2fr_1.2fr_auto_auto] gap-4 px-4 py-2.5 text-[10px] font-label text-on-surface-variant/40 uppercase tracking-[0.15em]">
           <span>Resource</span>
           <span>Action</span>
           <span>Savings</span>
@@ -85,23 +100,29 @@ export default function RemediationTable() {
           return (
             <motion.div
               key={r.id}
-              className="grid grid-cols-[1fr_1fr_auto_auto] gap-4 px-3 py-3 rounded-lg hover:bg-surface-container transition-colors items-center"
-              initial={{ opacity: 0, y: 6 }}
+              className="grid grid-cols-[1.2fr_1.2fr_auto_auto] gap-4 px-4 py-3.5 rounded-xl hover:bg-surface-container/70 transition-all items-center cursor-pointer group"
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.3 }}
+              transition={{ delay: 0.4 + i * 0.08, duration: 0.35 }}
+              whileHover={{ x: 2 }}
             >
               <div>
-                <p className="text-sm font-body text-on-surface">{r.resource}</p>
-                <p className="text-[11px] font-label text-on-surface-variant">
+                <p className="text-sm font-body text-on-surface group-hover:text-primary transition-colors">
+                  {r.resource}
+                </p>
+                <p className="text-[11px] font-label text-on-surface-variant/50 mt-0.5">
                   {r.type} · {r.time}
                 </p>
               </div>
-              <p className="text-sm font-body text-on-surface-variant">{r.action}</p>
-              <span className="text-sm font-headline font-bold text-tertiary">
+              <p className="text-sm font-body text-on-surface-variant/70">
+                {r.action}
+              </p>
+              <span className="text-sm font-headline font-bold text-tertiary text-glow-tertiary">
                 {r.savings}
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-label font-medium ${cfg.bg} ${cfg.color}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-label font-medium ${cfg.bg} ${cfg.color}`}
+                style={{ border: `1px solid ${cfg.borderColor}` }}
               >
                 <cfg.Icon className="w-3 h-3" />
                 {cfg.label}
@@ -110,6 +131,6 @@ export default function RemediationTable() {
           );
         })}
       </div>
-    </div>
+    </motion.div>
   );
 }

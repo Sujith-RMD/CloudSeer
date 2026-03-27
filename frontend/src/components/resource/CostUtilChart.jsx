@@ -82,21 +82,24 @@ export default function CostUtilChart() {
               <stop offset="100%" stopColor="#85adff" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="#1f1f22" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(72,71,74,0.15)" />
           <XAxis
             dataKey="hour"
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 9, fontFamily: "Inter" }}
             interval={11}
           />
           <YAxis
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 10, fontFamily: "Inter" }}
             tickFormatter={(v) => `$${v}`}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{ stroke: 'rgba(133,173,255,0.2)', strokeWidth: 1 }}
+          />
           <Area
             type="monotone"
             dataKey="cost"

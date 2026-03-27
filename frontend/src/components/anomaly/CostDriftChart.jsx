@@ -57,20 +57,31 @@ export default function CostDriftChart() {
 
       <ResponsiveContainer width="100%" height={200}>
         <BarChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-          <CartesianGrid stroke="#1f1f22" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(72,71,74,0.15)" />
           <XAxis
             dataKey="hour"
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 10, fontFamily: "Inter" }}
           />
           <YAxis
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 10, fontFamily: "Inter" }}
             tickFormatter={(v) => `${v}%`}
           />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(72,71,74,0.1)" }} />
+          <Tooltip
+            content={<CustomTooltip />}
+            contentStyle={{
+              background: '#1f1f22',
+              border: '1px solid rgba(72,71,74,0.15)',
+              borderRadius: '8px',
+              color: '#f9f5f8',
+              fontSize: '12px'
+            }}
+            labelStyle={{ color: '#adaaad' }}
+            cursor={{ stroke: 'rgba(133,173,255,0.2)', strokeWidth: 1 }}
+          />
           <Bar dataKey="drift" radius={[3, 3, 0, 0]} maxBarSize={20}>
             {data.map((entry, index) => (
               <Cell

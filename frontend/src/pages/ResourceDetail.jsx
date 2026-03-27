@@ -1,76 +1,151 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Server, MapPin, Shield } from "lucide-react";
+import { ArrowLeft, Server, MapPin, Shield, Cpu, Network } from "lucide-react";
 import CostUtilChart from "../components/resource/CostUtilChart.jsx";
 import AnomalyLog from "../components/resource/AnomalyLog.jsx";
 import RemediationEvents from "../components/resource/RemediationEvents.jsx";
 import IntelligenceInsight from "../components/resource/IntelligenceInsight.jsx";
 import StatusDot from "../components/common/StatusDot.jsx";
 
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1, delayChildren: 0.1 },
+  },
+};
+
+const staggerItem = {
+  hidden: { opacity: 0, y: 20, filter: "blur(4px)" },
+  show: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.5, ease: [0.4, 0, 0.2, 1] },
+  },
+};
+
 export default function ResourceDetail() {
   const { id } = useParams();
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.4 }}
-    >
+    <motion.div variants={staggerContainer} initial="hidden" animate="show">
       {/* Back link */}
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors mb-6"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        Back to Dashboard
-      </Link>
+      <motion.div variants={staggerItem}>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-xs font-label text-on-surface-variant/50 hover:text-primary transition-colors mb-8 group"
+        >
+          <motion.span whileHover={{ x: -3 }} className="inline-flex">
+            <ArrowLeft className="w-3.5 h-3.5 group-hover:text-primary transition-colors" />
+          </motion.span>
+          Back to Dashboard
+        </Link>
+      </motion.div>
 
-      {/* Resource header */}
-      <div className="card-base p-6 mb-6">
+      {/* Resource header — premium card */}
+      <motion.div
+        className="card-base p-7 mb-8 relative overflow-hidden"
+        variants={staggerItem}
+        style={{
+          boxShadow: "0 0 40px rgba(133, 173, 255, 0.04)",
+        }}
+      >
+        {/* Decorative top line */}
+        <div
+          className="absolute top-0 left-0 right-0 h-[1px]"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent, rgba(133, 173, 255, 0.2), rgba(172, 138, 255, 0.1), transparent)",
+          }}
+        />
+
         <div className="flex items-start justify-between">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Server className="w-6 h-6 text-primary" />
-            </div>
+          <div className="flex items-start gap-5">
+            <motion.div
+              className="w-14 h-14 rounded-xl flex items-center justify-center relative"
+              style={{
+                background:
+                  "linear-gradient(135deg, rgba(133, 173, 255, 0.1), rgba(133, 173, 255, 0.05))",
+                border: "1px solid rgba(133, 173, 255, 0.1)",
+              }}
+              whileHover={{ scale: 1.05, rotate: 5 }}
+            >
+              <Server className="w-7 h-7 text-primary/70" />
+            </motion.div>
             <div>
-              <h1 className="text-xl font-headline font-bold text-on-surface tracking-tight">
+              <h1 className="text-2xl font-headline font-extrabold text-on-surface tracking-tight mb-1">
                 Compute-Cluster-Alpha
               </h1>
-              <p className="text-sm font-body text-on-surface-variant mt-1 max-w-xl">
-                Auto-scaling group managing critical API gateway services. Current fleet
-                size: 14 instances across 3 availability zones.
+              <p className="text-sm font-body text-on-surface-variant/60 max-w-xl">
+                Auto-scaling group managing critical API gateway services.
+                Current fleet size:{" "}
+                <span className="text-primary font-medium">14 instances</span>{" "}
+                across 3 availability zones.
               </p>
-              <div className="flex items-center gap-4 mt-3">
-                <span className="flex items-center gap-1.5 text-[11px] font-label text-on-surface-variant">
-                  <MapPin className="w-3 h-3" /> us-east-1a/b/c
+              <div className="flex items-center gap-5 mt-4">
+                <span className="flex items-center gap-2 text-[11px] font-label text-on-surface-variant/50">
+                  <MapPin className="w-3.5 h-3.5" /> us-east-1a/b/c
                 </span>
-                <span className="flex items-center gap-1.5 text-[11px] font-label text-on-surface-variant">
-                  <Shield className="w-3 h-3" /> Production
+                <span className="flex items-center gap-2 text-[11px] font-label text-on-surface-variant/50">
+                  <Shield className="w-3.5 h-3.5" /> Production
                 </span>
-                <span className="flex items-center gap-1.5 text-[11px] font-label text-tertiary">
-                  <StatusDot variant="healthy" className="!w-[6px] !h-[6px]" />
+                <span className="flex items-center gap-2 text-[11px] font-label text-tertiary/70">
+                  <StatusDot
+                    variant="healthy"
+                    className="!w-[6px] !h-[6px]"
+                  />
                   Healthy
                 </span>
               </div>
             </div>
           </div>
+
+          {/* Quick stats */}
+          <div className="flex items-center gap-6">
+            <div className="text-right">
+              <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                Avg CPU
+              </span>
+              <div className="flex items-center gap-1.5 justify-end">
+                <Cpu className="w-3.5 h-3.5 text-primary/50" />
+                <span className="text-lg font-headline font-bold text-on-surface">
+                  67%
+                </span>
+              </div>
+            </div>
+            <div className="h-8 w-px bg-outline-variant/10" />
+            <div className="text-right">
+              <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                Network I/O
+              </span>
+              <div className="flex items-center gap-1.5 justify-end">
+                <Network className="w-3.5 h-3.5 text-secondary/50" />
+                <span className="text-lg font-headline font-bold text-on-surface">
+                  2.4Gb
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Cost chart */}
-      <div className="mb-6">
+      <motion.div className="mb-8" variants={staggerItem}>
         <CostUtilChart />
-      </div>
+      </motion.div>
 
       {/* Anomaly log + Remediation events */}
-      <div className="grid grid-cols-2 gap-6 mb-6">
+      <motion.div className="grid grid-cols-2 gap-6 mb-8" variants={staggerItem}>
         <AnomalyLog />
         <RemediationEvents />
-      </div>
+      </motion.div>
 
       {/* Intelligence insight */}
-      <IntelligenceInsight />
+      <motion.div variants={staggerItem}>
+        <IntelligenceInsight />
+      </motion.div>
     </motion.div>
   );
 }

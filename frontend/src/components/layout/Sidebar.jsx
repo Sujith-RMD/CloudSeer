@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
   AlertTriangle,
@@ -10,39 +10,111 @@ import {
   Eye,
   Settings,
   LogOut,
+  ChevronRight,
 } from "lucide-react";
 
 const navItems = [
-  { path: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { path: "/anomalies", icon: AlertTriangle, label: "Anomalies" },
-  { path: "/automation", icon: Zap, label: "Automation" },
-  { path: "/resources/compute-cluster-alpha", icon: Server, label: "Resources" },
-  { path: "/reports", icon: FileText, label: "Reports" },
+  { path: "/", icon: LayoutDashboard, label: "Dashboard", badge: null },
+  { path: "/anomalies", icon: AlertTriangle, label: "Anomalies", badge: "3" },
+  { path: "/automation", icon: Zap, label: "Automation", badge: null },
+  {
+    path: "/resources/compute-cluster-alpha",
+    icon: Server,
+    label: "Resources",
+    badge: null,
+  },
+  { path: "/reports", icon: FileText, label: "Reports", badge: null },
+];
+
+const inventoryServices = [
+  { name: "EC2", count: 14, color: "#85adff" },
+  { name: "Lambda", count: 8, color: "#ac8aff" },
+  { name: "S3", count: 23, color: "#9bffce" },
+  { name: "RDS", count: 3, color: "#ff716c" },
 ];
 
 export default function Sidebar() {
   const location = useLocation();
+  const [hoveredItem, setHoveredItem] = useState(null);
+  const [uptime, setUptime] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => setUptime((v) => v + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatUptime = (s) => {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  };
 
   return (
-    <aside className="fixed top-0 left-0 h-screen w-[240px] bg-surface-container-low flex flex-col z-50">
+    <aside className="fixed top-0 left-0 h-screen w-[260px] flex flex-col z-50 overflow-hidden"
+      style={{
+        background: "linear-gradient(180deg, #101012 0%, #0c0c0e 50%, #0e0e10 100%)",
+      }}
+    >
+      {/* Sidebar glow edge */}
+      <div className="sidebar-glow" />
+
       {/* Logo */}
-      <div className="px-6 py-6 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-gradient-primary flex items-center justify-center">
-          <Eye className="w-5 h-5 text-primary-on" />
-        </div>
+      <motion.div
+        className="px-6 py-6 flex items-center gap-3.5"
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <motion.div
+          className="w-10 h-10 rounded-xl flex items-center justify-center relative"
+          style={{
+            background: "linear-gradient(135deg, #85adff, #6e9fff)",
+            boxShadow: "0 0 25px rgba(133, 173, 255, 0.3)",
+          }}
+          whileHover={{ scale: 1.08, rotate: 5 }}
+          transition={{ type: "spring", stiffness: 400 }}
+        >
+          <Eye className="w-5 h-5 text-[#002c66]" />
+          {/* Breathing ring */}
+          <motion.div
+            className="absolute inset-0 rounded-xl"
+            style={{ border: "2px solid rgba(133, 173, 255, 0.3)" }}
+            animate={{
+              scale: [1, 1.2, 1],
+              opacity: [0.5, 0, 0.5],
+            }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </motion.div>
         <div>
-          <h1 className="font-headline text-base font-bold text-on-surface tracking-tight leading-none">
+          <h1 className="font-headline text-[15px] font-bold text-on-surface tracking-tight leading-none">
             CloudSeer
           </h1>
-          <span className="text-[10px] text-on-surface-variant font-label tracking-widest uppercase">
+          <span className="text-[9px] text-primary/60 font-label tracking-[0.2em] uppercase mt-0.5 block">
             AWS Intelligence
           </span>
         </div>
+      </motion.div>
+
+      {/* Session uptime */}
+      <div className="mx-5 mb-4 px-3 py-2 rounded-lg flex items-center justify-between"
+        style={{ background: "rgba(133, 173, 255, 0.04)" }}
+      >
+        <span className="text-[9px] font-label text-on-surface-variant/50 uppercase tracking-widest">
+          Session
+        </span>
+        <span className="text-[11px] font-mono text-primary/60 tracking-wider">
+          {formatUptime(uptime)}
+        </span>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 mt-2 space-y-1">
-        {navItems.map((item) => {
+      <nav className="flex-1 px-3 space-y-0.5">
+        <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-[0.22em] px-3 mb-2 block">
+          Navigation
+        </span>
+        {navItems.map((item, idx) => {
           const isActive =
             item.path === "/"
               ? location.pathname === "/"
@@ -50,67 +122,151 @@ export default function Sidebar() {
           const Icon = item.icon;
 
           return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className="block"
-            >
+            <NavLink key={item.path} to={item.path} className="block">
               <motion.div
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors relative
-                  ${
-                    isActive
-                      ? "bg-surface-container-high text-on-surface"
-                      : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                  }
-                `}
-                whileHover={{ x: 2 }}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all relative group ${
+                  isActive
+                    ? "text-on-surface"
+                    : "text-on-surface-variant/70 hover:text-on-surface"
+                }`}
+                style={
+                  isActive
+                    ? {
+                        background:
+                          "linear-gradient(135deg, rgba(133, 173, 255, 0.08), rgba(172, 138, 255, 0.04))",
+                      }
+                    : {}
+                }
+                onMouseEnter={() => setHoveredItem(item.path)}
+                onMouseLeave={() => setHoveredItem(null)}
+                whileHover={{ x: 3 }}
                 transition={{ duration: 0.15 }}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                // eslint-disable-next-line react/no-unknown-property
+                custom={idx}
               >
+                {/* Active indicator */}
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-indicator"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary"
-                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-6 rounded-r-full"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, #85adff, #6e9fff)",
+                      boxShadow: "0 0 10px rgba(133, 173, 255, 0.4)",
+                    }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 400,
+                      damping: 30,
+                    }}
                   />
                 )}
-                <Icon className="w-[18px] h-[18px] flex-shrink-0" />
-                <span className="font-body">{item.label}</span>
+
+                {/* Icon with glow on active */}
+                <div
+                  className={`w-[18px] h-[18px] flex items-center justify-center flex-shrink-0 transition-all ${
+                    isActive ? "text-primary" : ""
+                  }`}
+                >
+                  <Icon className="w-[18px] h-[18px]" />
+                </div>
+
+                <span className="font-body flex-1">{item.label}</span>
+
+                {/* Badge */}
+                {item.badge && (
+                  <motion.span
+                    className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-error/15 text-error"
+                    animate={{ scale: [1, 1.1, 1] }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    {item.badge}
+                  </motion.span>
+                )}
+
+                {/* Hover arrow */}
+                <ChevronRight
+                  className={`w-3.5 h-3.5 text-on-surface-variant/30 transition-all duration-200 ${
+                    hoveredItem === item.path
+                      ? "opacity-100 translate-x-0"
+                      : "opacity-0 -translate-x-1"
+                  }`}
+                />
               </motion.div>
             </NavLink>
           );
         })}
       </nav>
 
-      {/* Inventory badge */}
-      <div className="mx-3 mb-4 p-3 card-elevated rounded-lg">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-label text-on-surface-variant uppercase tracking-wider">
-            Inventory
-          </span>
-        </div>
-        <div className="flex gap-2">
-          {["EC2", "Lambda", "S3"].map((svc) => (
-            <span
-              key={svc}
-              className="px-2 py-0.5 text-[11px] font-label rounded-md bg-surface-container text-on-surface-variant"
-            >
-              {svc}
+      {/* Inventory section */}
+      <div className="mx-3 mb-3">
+        <div className="p-4 rounded-xl relative overflow-hidden"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(31, 31, 34, 0.8), rgba(25, 25, 28, 0.6))",
+          }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[9px] font-label text-on-surface-variant/50 uppercase tracking-[0.2em]">
+              Live Inventory
             </span>
-          ))}
+            <span className="glow-dot glow-dot-healthy !w-[5px] !h-[5px]" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {inventoryServices.map((svc) => (
+              <motion.div
+                key={svc.name}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors cursor-default"
+                style={{
+                  background: `${svc.color}08`,
+                }}
+                whileHover={{
+                  background: `${svc.color}15`,
+                  scale: 1.02,
+                }}
+              >
+                <div
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ background: svc.color }}
+                />
+                <span className="text-[11px] font-label text-on-surface-variant flex-1">
+                  {svc.name}
+                </span>
+                <span
+                  className="text-[10px] font-mono font-semibold"
+                  style={{ color: svc.color }}
+                >
+                  {svc.count}
+                </span>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Footer */}
-      <div className="px-3 pb-4 space-y-1 border-t border-outline-variant/[0.15] pt-3">
-        <button className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface w-full transition-colors">
+      <div className="px-3 pb-4 space-y-0.5 border-t border-outline-variant/[0.08] pt-3">
+        <motion.button
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-on-surface-variant/60 hover:bg-surface-container/50 hover:text-on-surface w-full transition-colors"
+          whileHover={{ x: 2 }}
+        >
           <Settings className="w-[18px] h-[18px]" />
           <span className="font-body">Settings</span>
-        </button>
-        <button className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface w-full transition-colors">
+        </motion.button>
+        <motion.button
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-on-surface-variant/60 hover:bg-error/5 hover:text-error/80 w-full transition-colors"
+          whileHover={{ x: 2 }}
+        >
           <LogOut className="w-[18px] h-[18px]" />
           <span className="font-body">Log out</span>
-        </button>
+        </motion.button>
       </div>
     </aside>
   );

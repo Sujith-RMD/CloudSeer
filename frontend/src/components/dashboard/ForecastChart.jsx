@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   AreaChart,
   Area,
@@ -28,11 +29,27 @@ const demoData = [
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="glass rounded-lg p-3 text-xs ghost-border">
-        <p className="text-on-surface-variant mb-1 font-label">{label} UTC</p>
+      <div
+        className="rounded-xl p-4 text-xs backdrop-blur-xl"
+        style={{
+          background: "rgba(25, 25, 28, 0.9)",
+          border: "1px solid rgba(133, 173, 255, 0.15)",
+          boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
+        }}
+      >
+        <p className="text-on-surface-variant/60 font-label mb-2 text-[10px] uppercase tracking-wider">
+          {label} UTC
+        </p>
         {payload.map((p, i) => (
-          <p key={i} className="font-headline font-semibold" style={{ color: p.color }}>
-            ${p.value?.toFixed(4)}/hr
+          <p
+            key={i}
+            className="font-headline font-bold text-sm"
+            style={{ color: p.color }}
+          >
+            ${p.value?.toFixed(4)}
+            <span className="text-on-surface-variant/50 font-normal text-xs">
+              /hr
+            </span>
           </p>
         ))}
       </div>
@@ -52,89 +69,136 @@ export default function ForecastChart({ forecastData = [] }) {
       : demoData;
 
   return (
-    <div className="card-base p-6">
+    <motion.div
+      className="card-base p-6 shimmer"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.2 }}
+    >
       <div className="flex items-center justify-between mb-6">
         <div>
           <h3 className="text-lg font-headline font-bold text-on-surface">
             Cloud Spending Forecast
           </h3>
-          <p className="text-xs font-body text-on-surface-variant mt-1">
+          <p className="text-xs font-body text-on-surface-variant/60 mt-1">
             Cost projection vs Historical usage (UTC)
           </p>
         </div>
-        <div className="flex items-center gap-4 text-[11px] font-label">
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-primary rounded-full" />
-            Actual
+        <div className="flex items-center gap-5 text-[11px] font-label">
+          <span className="flex items-center gap-2">
+            <span className="w-5 h-[2px] bg-primary rounded-full" />
+            <span className="text-on-surface-variant/60">Actual</span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-secondary rounded-full opacity-60" />
-            Forecast
+          <span className="flex items-center gap-2">
+            <span
+              className="w-5 h-[2px] rounded-full"
+              style={{
+                background: "#ac8aff",
+                opacity: 0.7,
+                backgroundImage:
+                  "repeating-linear-gradient(90deg, #ac8aff 0, #ac8aff 4px, transparent 4px, transparent 8px)",
+              }}
+            />
+            <span className="text-on-surface-variant/60">Forecast</span>
           </span>
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={260}>
+      <ResponsiveContainer width="100%" height={280}>
         <AreaChart data={transformed} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="actualGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#85adff" stopOpacity={0.3} />
+              <stop offset="0%" stopColor="#85adff" stopOpacity={0.35} />
+              <stop offset="50%" stopColor="#85adff" stopOpacity={0.1} />
               <stop offset="100%" stopColor="#85adff" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ac8aff" stopOpacity={0.2} />
+              <stop offset="0%" stopColor="#ac8aff" stopOpacity={0.25} />
+              <stop offset="50%" stopColor="#ac8aff" stopOpacity={0.08} />
               <stop offset="100%" stopColor="#ac8aff" stopOpacity={0} />
             </linearGradient>
+            {/* Glow filter for lines */}
+            <filter id="lineGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
           </defs>
-          <CartesianGrid stroke="#1f1f22" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(72,71,74,0.1)"
+            horizontal={true}
+            vertical={false}
+          />
           <XAxis
             dataKey="time"
-            axisLine={false}
+            tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
+            axisLine={{ stroke: "rgba(72,71,74,0.15)" }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 11, fontFamily: "Inter" }}
           />
           <YAxis
+            tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 11, fontFamily: "Inter" }}
             tickFormatter={(v) => `$${v}`}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{
+              stroke: "rgba(133,173,255,0.15)",
+              strokeWidth: 1,
+              strokeDasharray: "4 4",
+            }}
+          />
           <ReferenceLine
             x="14:00"
-            stroke="#48474a"
+            stroke="rgba(133, 173, 255, 0.25)"
             strokeDasharray="4 4"
+            strokeWidth={1.5}
             label={{
               value: "NOW",
               position: "top",
-              fill: "#adaaad",
-              fontSize: 10,
+              fill: "#85adff",
+              fontSize: 9,
               fontFamily: "Inter",
+              fontWeight: 600,
             }}
           />
           <Area
             type="monotone"
             dataKey="actual"
             stroke="#85adff"
-            strokeWidth={2}
+            strokeWidth={2.5}
             fill="url(#actualGrad)"
             connectNulls={false}
             dot={false}
-            activeDot={{ r: 4, fill: "#85adff", stroke: "#0e0e10", strokeWidth: 2 }}
+            activeDot={{
+              r: 5,
+              fill: "#85adff",
+              stroke: "#0e0e10",
+              strokeWidth: 2,
+              filter: "drop-shadow(0 0 6px rgba(133, 173, 255, 0.5))",
+            }}
+            filter="url(#lineGlow)"
           />
           <Area
             type="monotone"
             dataKey="forecast"
             stroke="#ac8aff"
             strokeWidth={2}
-            strokeDasharray="6 3"
+            strokeDasharray="8 4"
             fill="url(#forecastGrad)"
             connectNulls={false}
             dot={false}
-            activeDot={{ r: 4, fill: "#ac8aff", stroke: "#0e0e10", strokeWidth: 2 }}
+            activeDot={{
+              r: 5,
+              fill: "#ac8aff",
+              stroke: "#0e0e10",
+              strokeWidth: 2,
+              filter: "drop-shadow(0 0 6px rgba(172, 138, 255, 0.5))",
+            }}
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </motion.div>
   );
 }

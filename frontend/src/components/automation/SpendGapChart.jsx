@@ -57,20 +57,23 @@ export default function SpendGapChart() {
               <stop offset="100%" stopColor="#9bffce" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="#1f1f22" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(72,71,74,0.15)" />
           <XAxis
             dataKey="month"
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 10, fontFamily: "Inter" }}
           />
           <YAxis
-            axisLine={false}
+            tick={{ fill: '#767577', fontSize: 11 }}
+            axisLine={{ stroke: 'rgba(72,71,74,0.2)' }}
             tickLine={false}
-            tick={{ fill: "#adaaad", fontSize: 10, fontFamily: "Inter" }}
             tickFormatter={(v) => `$${v / 1000}k`}
           />
-          <Tooltip content={<CustomTooltip />} />
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{ stroke: 'rgba(133,173,255,0.2)', strokeWidth: 1 }}
+          />
           <Area
             type="monotone"
             dataKey="unoptimized"
