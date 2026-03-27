@@ -15,6 +15,7 @@ def generate_synthetic_history(days: int = 7) -> pd.DataFrame:
     for ts in timestamps:
         base = 0.020
         hour_factor = 1 + 0.4 * np.sin((ts.hour - 6) * np.pi / 12)
+        weekend_factor = 0.75 if ts.dayofweek >= 5 else 1.0
         noise = np.random.normal(0, 0.002)
-        costs.append(max(0.010, base * hour_factor + noise))
+        costs.append(max(0.010, base * hour_factor * weekend_factor + noise))
     return pd.DataFrame({"ds": timestamps, "y": costs})
