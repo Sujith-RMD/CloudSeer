@@ -42,8 +42,10 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
     model.fit(combined_df)
 
     future = model.make_future_dataframe(periods=horizon_minutes, freq="min")
-    forecast_df = model.predict(future)
-    forecast_df = forecast_df.tail(horizon_minutes + 120)
+    forecast_df = model.predict(future).tail(horizon_minutes)
+
+    current_avg = combined_df["y"].tail(24).mean()
+
     forecast_list = []
     spike_warning = False
     spike_at = None

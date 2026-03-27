@@ -25,7 +25,7 @@ const CustomTooltip = ({ active, payload, label }) => {
         }}
       >
         <p className="text-on-surface-variant/60 font-label mb-2 text-[10px] uppercase tracking-wider">
-          {new Date(label).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+          {label} IST
         </p>
         {payload.map((p, i) => (
           <p
@@ -82,9 +82,30 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
 
   const sortedPoints = Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
 
+  // Link the last actual to the first forecast so the area chart connects seamlessly
+  let lastActualPrice = null;
+  let lastActualTimeMs = null;
+  
+  for (let i = 0; i < sortedPoints.length; i++) {
+    const pt = sortedPoints[i];
+    if (pt.actual !== null) {
+      lastActualPrice = pt.actual;
+      lastActualTimeMs = pt.timestamp;
+    }
+    if (pt.actual === null && pt.forecast !== null && lastActualPrice !== null && pt.timestamp > lastActualTimeMs) {
+      const lastActualPoint = sortedPoints.find(p => p.timestamp === lastActualTimeMs);
+      if (lastActualPoint) {
+        lastActualPoint.forecast = lastActualPrice;
+      }
+      lastActualPrice = null; // Only do it once per transition
+    }
+  }
+
   const transformed = sortedPoints.map((val) => {
+    const d = new Date(val.timestamp);
     return {
       ...val,
+      time: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
     };
   });
 
@@ -101,7 +122,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             Cloud Spending Forecast
           </h3>
           <p className="text-xs font-body text-on-surface-variant/60 mt-1">
-            Cost projection vs Historical usage
+            Cost projection vs Historical usage (IST)
           </p>
         </div>
         <div className="flex items-center gap-5 text-[11px] font-label">
@@ -150,10 +171,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             vertical={false}
           />
           <XAxis
-            type="number"
-            dataKey="timestamp"
-            domain={['dataMin', 'dataMax']}
-            tickFormatter={(unixTime) => new Date(unixTime).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            dataKey="time"
             tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={{ stroke: "rgba(72,71,74,0.15)" }}
             tickLine={false}
@@ -174,7 +192,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
           />
           {transformed.filter(t => t.actual !== null).length > 0 && (
             <ReferenceLine
-              x={transformed.filter(t => t.actual !== null).pop()?.timestamp}
+              x={transformed.filter(t => t.actual !== null).pop()?.time}
               stroke="rgba(133, 173, 255, 0.25)"
               strokeDasharray="4 4"
               strokeWidth={1.5}

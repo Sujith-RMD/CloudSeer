@@ -1,8 +1,11 @@
 import sqlite3
-
+import os
 
 class TimeSeriesStore:
-    def __init__(self, db_path="cloudseer.db"):
+    def __init__(self, db_path=None):
+        if db_path is None:
+            # Always put the db right next to this script file (in backend/db/cloudseer.db)
+            db_path = os.path.join(os.path.dirname(__file__), "cloudseer.db")
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.create_table()
