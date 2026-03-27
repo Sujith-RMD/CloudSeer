@@ -8,8 +8,8 @@ from prophet import Prophet
 from .synthetic_history import generate_synthetic_history
 
 
-def train_and_forecast(historical_data: list[dict], horizon_hours: int = 6) -> dict:
-    """Train Prophet on synthetic + real data and forecast the next hours.
+def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -> dict:
+    """Train Prophet on synthetic + real data and forecast the next minutes.
 
     historical_data: [{"timestamp": "2024-01-01T10:00:00Z", "cost_usd": 0.023}, ...]
     Returns: {
@@ -41,8 +41,8 @@ def train_and_forecast(historical_data: list[dict], horizon_hours: int = 6) -> d
     )
     model.fit(combined_df)
 
-    future = model.make_future_dataframe(periods=horizon_hours, freq="h")
-    forecast_df = model.predict(future).tail(horizon_hours)
+    future = model.make_future_dataframe(periods=horizon_minutes, freq="min")
+    forecast_df = model.predict(future).tail(horizon_minutes)
 
     current_avg = combined_df["y"].tail(24).mean()
 

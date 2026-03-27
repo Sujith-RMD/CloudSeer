@@ -33,5 +33,5 @@ def get_forecast(resource_id: str | None = None):
     if not historical_data:
         return {"resource_id": resource_id, "forecast": [], "spike_warning": False, "spike_at": None}
 
-    result = train_and_forecast(historical_data, horizon_hours=6)
+    result = train_and_forecast(historical_data, horizon_minutes=60)
     return {"resource_id": resource_id, **result}
