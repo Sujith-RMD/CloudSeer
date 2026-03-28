@@ -114,6 +114,7 @@ module.exports = {
         "fade-in": "fadeIn 0.5s ease-out",
         "slide-up": "slideUp 0.4s ease-out",
         "pulse-glow": "pulseGlow 2s ease-in-out infinite",
+        "cell-ripple": "cell-ripple var(--duration, 200ms) ease-out none 1 var(--delay, 0ms)",
       },
 
       keyframes: {
@@ -132,6 +133,11 @@ module.exports = {
         pulseGlow: {
           "0%, 100%": { transform: "scale(1)", opacity: "1" },
           "50%": { transform: "scale(1.15)", opacity: "0.6" },
+        },
+        "cell-ripple": {
+          "0%": { opacity: "0.4" },
+          "50%": { opacity: "0.8" },
+          "100%": { opacity: "0.4" },
         },
       },
 

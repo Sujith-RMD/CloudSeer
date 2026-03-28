@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle, Sparkles, Shield, TrendingDown } from "luci
 import CostDriftChart from "../components/anomaly/CostDriftChart.jsx";
 import DetectionFeed from "../components/anomaly/DetectionFeed.jsx";
 import GlassCard from "../components/common/GlassCard.jsx";
+import { SlidingDiagonals } from "../components/ui/sliding-diagonals.jsx";
 import { fetchAnomalies } from "../api/client.js";
 
 const staggerContainer = {
@@ -47,7 +48,8 @@ export default function AnomalyDetection() {
   }, []);
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative">
+      <SlidingDiagonals />
       {/* Page header */}
       <motion.div className="mb-10 relative" variants={staggerItem}>
         <div className="flex items-center gap-3 mb-2">

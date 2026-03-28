@@ -5,6 +5,7 @@ import MetricCard from "../components/common/MetricCard.jsx";
 import ForecastChart from "../components/dashboard/ForecastChart.jsx";
 import RemediationTable from "../components/dashboard/RemediationTable.jsx";
 import AnomalyFeed from "../components/dashboard/AnomalyFeed.jsx";
+import { BackgroundRippleEffect } from "../components/ui/background-ripple-effect.jsx";
 import { fetchAnomalies, fetchForecast, fetchMetrics, fetchRemediations } from "../api/client.js";
 
 const staggerContainer = {
@@ -158,7 +159,8 @@ export default function Dashboard() {
   }, [remediationsData]);
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative">
+      <BackgroundRippleEffect />
       {/* Page header with gradient accent */}
       <motion.div className="mb-10 relative" variants={staggerItem}>
         <div className="flex items-start justify-between">

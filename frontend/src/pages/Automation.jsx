@@ -6,6 +6,7 @@ import EfficiencyGauge from "../components/automation/EfficiencyGauge.jsx";
 import SpendGapChart from "../components/automation/SpendGapChart.jsx";
 import AutonomousLog from "../components/automation/AutonomousLog.jsx";
 import ClusterGrid from "../components/automation/ClusterGrid.jsx";
+import { SlidingDiagonals } from "../components/ui/sliding-diagonals.jsx";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -29,7 +30,8 @@ export default function Automation() {
   const [autoMode, setAutoMode] = useState(true);
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative">
+      <SlidingDiagonals />
       {/* Page header */}
       <motion.div
         className="flex items-start justify-between mb-10"
