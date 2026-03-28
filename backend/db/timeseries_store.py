@@ -51,6 +51,8 @@ class TimeSeriesStore:
             "resource_id": "TEXT",
             "resource_type": "TEXT",
             "invocations": "REAL",
+            "duration_ms": "REAL",
+            "errors": "REAL",
         }
         for column, col_type in additions.items():
             if column not in existing:
@@ -80,13 +82,15 @@ class TimeSeriesStore:
         resource_id=None,
         resource_type="ec2",
         invocations=None,
+        duration_ms=None,
+        errors=None,
     ):
         self.conn.execute(
             """
-            INSERT INTO metrics (timestamp, resource_id, resource_type, cpu, cost_usd, invocations)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO metrics (timestamp, resource_id, resource_type, cpu, cost_usd, invocations, duration_ms, errors)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (timestamp, resource_id, resource_type, cpu, cost, invocations),
+            (timestamp, resource_id, resource_type, cpu, cost, invocations, duration_ms, errors),
         )
         self.conn.commit()
 
@@ -95,6 +99,15 @@ class TimeSeriesStore:
         if limit:
             query += f" LIMIT {int(limit)}"
         cursor = self.conn.execute(query)
+        return cursor.fetchall()
+
+    def get_by_type(self, resource_type: str, limit: int | None = None):
+        """Return metrics filtered by resource_type."""
+        query = "SELECT * FROM metrics WHERE resource_type = ? ORDER BY timestamp ASC"
+        params = [resource_type]
+        if limit:
+            query += f" LIMIT {int(limit)}"
+        cursor = self.conn.execute(query, params)
         return cursor.fetchall()
 
     def insert_remediation(

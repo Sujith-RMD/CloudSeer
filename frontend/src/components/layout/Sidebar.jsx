@@ -11,6 +11,7 @@ import {
   LogOut,
   ChevronRight,
 } from "lucide-react";
+import { fetchMetrics } from "../../api/client.js";
 
 const navItems = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard", badge: null },
@@ -19,17 +20,70 @@ const navItems = [
   { path: "/reports", icon: FileText, label: "Reports", badge: null },
 ];
 
-const inventoryServices = [
-  { name: "EC2", count: 1, color: "#85adff" },
-];
-
-const visibleInventoryServices = inventoryServices.filter((svc) => svc.count > 0);
+const SERVICE_COLORS = {
+  ec2: "#85adff",
+  lambda: "#f59e0b",
+  s3: "#10b981",
+};
 
 export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [hoveredItem, setHoveredItem] = useState(null);
   const [uptime, setUptime] = useState(0);
+  const [inventoryServices, setInventoryServices] = useState([
+    { name: "EC2", type: "ec2", count: 1, color: SERVICE_COLORS.ec2, resourceIds: ["i-0da3659219976da09"] },
+  ]);
+
+  // Poll metrics to dynamically build inventory
+  useEffect(() => {
+    let alive = true;
+    const loadInventory = async () => {
+      try {
+        const data = await fetchMetrics();
+        if (!alive || !data?.resources) return;
+        const byType = {};
+        for (const r of data.resources) {
+          const t = r.type || "ec2";
+          if (!byType[t]) byType[t] = [];
+          byType[t].push(r.id);
+        }
+
+        const services = [];
+        if (byType.ec2) {
+          services.push({
+            name: "EC2",
+            type: "ec2",
+            count: byType.ec2.length,
+            color: SERVICE_COLORS.ec2,
+            resourceIds: byType.ec2,
+          });
+        }
+        if (byType.lambda) {
+          services.push({
+            name: "Lambda",
+            type: "lambda",
+            count: byType.lambda.length,
+            color: SERVICE_COLORS.lambda,
+            resourceIds: byType.lambda,
+          });
+        }
+        // Add more types here as they're supported
+
+        if (services.length > 0) {
+          setInventoryServices(services);
+        }
+      } catch {
+        // Keep last known inventory
+      }
+    };
+    loadInventory();
+    const interval = setInterval(loadInventory, 15000);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setUptime((v) => v + 1), 1000);
@@ -42,6 +96,8 @@ export default function Sidebar() {
     const sec = s % 60;
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
   };
+
+  const visibleInventoryServices = inventoryServices.filter((svc) => svc.count > 0);
 
   return (
     <aside className="fixed top-0 left-0 h-screen w-[260px] flex flex-col z-50 overflow-hidden"
@@ -216,7 +272,7 @@ export default function Sidebar() {
             {visibleInventoryServices.map((svc) => (
               <motion.div
                 key={svc.name}
-                onClick={() => navigate('/resources/i-0da3659219976da09')}
+                onClick={() => navigate(`/resources/${encodeURIComponent(svc.resourceIds[0])}`)}
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                 style={{
                   background: `${svc.color}08`,

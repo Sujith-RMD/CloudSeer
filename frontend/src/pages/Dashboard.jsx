@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { DollarSign, Activity, Shield, Sparkles } from "lucide-react";
+import { DollarSign, Activity, Shield, Sparkles, Loader2 } from "lucide-react";
 import MetricCard from "../components/common/MetricCard.jsx";
 import ForecastChart from "../components/dashboard/ForecastChart.jsx";
 import RemediationTable from "../components/dashboard/RemediationTable.jsx";
@@ -49,6 +49,8 @@ export default function Dashboard() {
   const [forecast, setForecast] = useState({ forecast: [], spike_warning: false, spike_at: null });
   const [anomaliesData, setAnomaliesData] = useState({ anomalies: [] });
   const [remediationsData, setRemediationsData] = useState({ remediations: [] });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const loadAllRef = useRef(null);
 
   const refreshRemediations = useCallback(async () => {
     try {
@@ -80,6 +82,7 @@ export default function Dashboard() {
       }
     };
 
+    loadAllRef.current = loadAll;
     loadAll();
     const interval = setInterval(loadAll, 10000);
     return () => {
@@ -87,6 +90,16 @@ export default function Dashboard() {
       clearInterval(interval);
     };
   }, [refreshRemediations]);
+
+  const handleRunAnalysis = useCallback(async () => {
+    if (isAnalyzing) return;
+    setIsAnalyzing(true);
+    try {
+      if (loadAllRef.current) await loadAllRef.current();
+    } finally {
+      setTimeout(() => setIsAnalyzing(false), 1000);
+    }
+  }, [isAnalyzing]);
 
   const latestMetric = useMemo(() => {
     const resource = metrics.resources?.[0];
@@ -149,11 +162,11 @@ export default function Dashboard() {
       return {
         id: row?.id ?? `${row?.resource_id || "resource"}-${row?.timestamp || "now"}`,
         resource: row?.resource_id || "unknown",
-        type: "ec2",
+        type: String(row?.action_taken || "").includes("concurrency") || !(row?.resource_id || "").startsWith("i-") ? "lambda" : "ec2",
         time: prettyTime,
         action: String(row?.action_taken || "unknown_action").replace(/_/g, " "),
         savings: `$${savingsValue.toFixed(2)}/hr`,
-        status: row?.status === "success" ? "success" : "rollback",
+        status: row?.status === "success" ? "success" : row?.status === "failed" ? "rollback" : "remediation",
       };
     });
   }, [remediationsData]);
@@ -192,9 +205,11 @@ export default function Dashboard() {
             className="btn-primary text-xs flex items-center gap-2"
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
+            onClick={handleRunAnalysis}
+            disabled={isAnalyzing}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            Run Analysis
+            {isAnalyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {isAnalyzing ? "Analyzing..." : "Run Analysis"}
           </motion.button>
         </div>
 

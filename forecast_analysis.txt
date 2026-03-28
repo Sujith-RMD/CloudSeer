@@ -1,0 +1,49 @@
+﻿Total metric rows: 96
+
+=== ACTUAL DATA STATS ===
+  Cost - min=0.00019, max=0.01160, avg=0.00257
+  Cost unique values: 2 -> [0.0001933333333333333, 0.0116]
+  CPU  - min=0.00, max=15.98, avg=11.97
+
+=== LAST 10 ACTUAL DATA POINTS ===
+  ts=2026-03-28T06:02:25Z  cpu=0.78  cost=0.0116
+  ts=2026-03-28T06:03:26Z  cpu=0.00  cost=0.0116
+  ts=2026-03-28T06:04:46Z  cpu=0.44  cost=0.0116
+  ts=2026-03-28T06:05:47Z  cpu=0.00  cost=0.0116
+  ts=2026-03-28T06:06:47Z  cpu=0.06  cost=0.0116
+  ts=2026-03-28T06:07:48Z  cpu=0.00  cost=0.0116
+  ts=2026-03-28T06:08:49Z  cpu=0.00  cost=0.0116
+  ts=2026-03-28T06:09:49Z  cpu=0.00  cost=0.0116
+  ts=2026-03-28T06:10:50Z  cpu=0.03  cost=0.0116
+  ts=2026-03-28T06:11:50Z  cpu=0.00  cost=0.0116
+
+Historical data points for forecast: 96
+
+Running forecast...
+Forecast points: 60
+Spike warning: True
+Spike at: 2026-03-28T06:13:31.029100Z
+
+=== FORECAST ANALYSIS ===
+  Predicted cost - min=0.01181, max=0.01312, avg=0.01254
+
+=== COMPARISON ===
+  Actual avg cost:    $0.00257
+  Predicted avg cost: $0.01254
+  Ratio (pred/actual): 4.88x
+
+=== KEY OBSERVATION ===
+  ALL actual cost_usd values are IDENTICAL: False
+
+=== FORECAST SAMPLE (first 5) ===
+  ts=2026-03-28T06:13:31.029100Z  pred=0.01181  lower=0.00803  upper=0.01567
+  ts=2026-03-28T06:14:31.029100Z  pred=0.01184  lower=0.00814  upper=0.01583
+  ts=2026-03-28T06:15:31.029100Z  pred=0.01187  lower=0.00804  upper=0.01564
+  ts=2026-03-28T06:16:31.029100Z  pred=0.01190  lower=0.00812  upper=0.01571
+  ts=2026-03-28T06:17:31.029100Z  pred=0.01193  lower=0.00809  upper=0.01578
+=== FORECAST SAMPLE (last 5) ===
+  ts=2026-03-28T07:08:31.029100Z  pred=0.01306  lower=0.00932  upper=0.01696
+  ts=2026-03-28T07:09:31.029100Z  pred=0.01308  lower=0.00931  upper=0.01699
+  ts=2026-03-28T07:10:31.029100Z  pred=0.01309  lower=0.00934  upper=0.01688
+  ts=2026-03-28T07:11:31.029100Z  pred=0.01311  lower=0.00909  upper=0.01696
+  ts=2026-03-28T07:12:31.029100Z  pred=0.01312  lower=0.00937  upper=0.01719

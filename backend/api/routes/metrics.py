@@ -13,14 +13,23 @@ def get_metrics():
         resource_id = row["resource_id"] or "unknown"
         resource_type = row["resource_type"] or "ec2"
         key = (resource_id, resource_type)
-        grouped.setdefault(key, []).append(
-            {
-                "timestamp": row["timestamp"],
-                "cpu": row["cpu"],
-                "cost_usd": row["cost_usd"],
-                "invocations": row["invocations"],
-            }
-        )
+        metric = {
+            "timestamp": row["timestamp"],
+            "cpu": row["cpu"],
+            "cost_usd": row["cost_usd"],
+            "invocations": row["invocations"],
+        }
+        # Include Lambda-specific fields when available
+        try:
+            metric["duration_ms"] = row["duration_ms"]
+        except (IndexError, KeyError):
+            metric["duration_ms"] = None
+        try:
+            metric["errors"] = row["errors"]
+        except (IndexError, KeyError):
+            metric["errors"] = None
+
+        grouped.setdefault(key, []).append(metric)
 
     resources = [
         {"id": rid, "type": rtype, "metrics": metrics}

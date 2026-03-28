@@ -61,6 +61,7 @@ export default function RemediationTable({ remediations = [] }) {
         <motion.button
           className="text-[11px] font-label text-primary/60 hover:text-primary flex items-center gap-1 transition-colors"
           whileHover={{ x: 2 }}
+          onClick={() => navigate("/automation")}
         >
           View All <ArrowUpRight className="w-3 h-3" />
         </motion.button>

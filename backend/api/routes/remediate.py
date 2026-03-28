@@ -3,13 +3,13 @@ from pydantic import BaseModel
 from datetime import datetime
 import json
 
-from ...aws.remediation import stop_instance
+from ...aws.remediation import stop_instance, throttle_lambda
 from ...db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
 store = TimeSeriesStore()
 
-ZERO_COST_ACTIONS = {"stop_instance", "terminate_instance", "scale_to_zero"}
+ZERO_COST_ACTIONS = {"stop_instance", "terminate_instance", "scale_to_zero", "limit_concurrency"}
 
 class RemediateRequest(BaseModel):
     resource_id: str
@@ -29,12 +29,17 @@ async def remediate(req: RemediateRequest):
     status = "success"
 
     try:
-        result = stop_instance(req.resource_id)
+        if req.recommended_action == "limit_concurrency":
+            # Lambda-specific remediation: throttle by setting concurrency to 0
+            result = throttle_lambda(req.resource_id)
+        else:
+            # Default EC2 remediation: stop instance
+            result = stop_instance(req.resource_id)
     except Exception as exc:
         status = "failed"
         result = {
             "status": "error",
-            "instance_id": req.resource_id,
+            "resource_id": req.resource_id,
             "error": str(exc),
         }
 

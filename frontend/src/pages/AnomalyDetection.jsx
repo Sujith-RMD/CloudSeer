@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, CheckCircle, Sparkles, Shield, TrendingDown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import CostDriftChart from "../components/anomaly/CostDriftChart.jsx";
 import DetectionFeed from "../components/anomaly/DetectionFeed.jsx";
 import GlassCard from "../components/common/GlassCard.jsx";
 import { SlidingDiagonals } from "../components/ui/sliding-diagonals.jsx";
-import { fetchAnomalies } from "../api/client.js";
+import { fetchAnomalies, fetchRemediations } from "../api/client.js";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -26,16 +27,31 @@ const staggerItem = {
 };
 
 export default function AnomalyDetection() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("active");
   const [anomalyCount, setAnomalyCount] = useState(0);
+  const [resolvedCount, setResolvedCount] = useState(0);
+  const [resourceCount, setResourceCount] = useState(0);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       try {
-        const data = await fetchAnomalies();
-        if (alive && data?.anomalies) {
-          setAnomalyCount(data.anomalies.length);
+        const [anomalyData, remediationData] = await Promise.all([
+          fetchAnomalies(),
+          fetchRemediations(),
+        ]);
+        if (!alive) return;
+        if (anomalyData?.anomalies) {
+          setAnomalyCount(anomalyData.anomalies.length);
+          const uniqueResources = new Set(anomalyData.anomalies.map(a => a.resource_id));
+          setResourceCount(uniqueResources.size);
+        }
+        if (remediationData?.remediations) {
+          const successCount = remediationData.remediations.filter(
+            r => r.status === "success"
+          ).length;
+          setResolvedCount(successCount);
         }
       } catch {}
     };
@@ -46,6 +62,15 @@ export default function AnomalyDetection() {
       clearInterval(interval);
     };
   }, []);
+
+  const trendLabel = useMemo(() => {
+    if (resolvedCount === 0 && anomalyCount === 0) return "No data";
+    if (anomalyCount === 0) return "All clear";
+    const total = anomalyCount + resolvedCount;
+    if (total === 0) return "No data";
+    const resolveRate = Math.round((resolvedCount / total) * 100);
+    return `${resolveRate}% resolve rate`;
+  }, [anomalyCount, resolvedCount]);
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative">
@@ -73,7 +98,7 @@ export default function AnomalyDetection() {
         </div>
         <p className="text-sm font-body text-on-surface-variant/70 max-w-2xl">
           Real-time cost drift analysis using predictive modeling. High-confidence
-          anomalies detected across your global AWS infrastructure.
+          anomalies detected across your AWS infrastructure.
         </p>
         
         {/* Decorative line */}
@@ -176,10 +201,10 @@ export default function AnomalyDetection() {
               </div>
               <div>
                 <span className="text-3xl font-headline font-extrabold text-on-surface">
-                  28
+                  {resolvedCount}
                 </span>
                 <p className="text-[10px] font-label text-on-surface-variant/50 uppercase tracking-[0.15em]">
-                  Auto-Resolved (7d)
+                  Remediations Applied
                 </p>
               </div>
             </div>
@@ -199,12 +224,11 @@ export default function AnomalyDetection() {
             <div className="flex items-center gap-2 mb-3">
               <TrendingDown className="w-3.5 h-3.5 text-tertiary" />
               <span className="text-[10px] font-label text-on-surface-variant/50 uppercase tracking-wider">
-                7-Day Trend
+                Status
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-headline font-bold text-tertiary">-42%</span>
-              <span className="text-[11px] text-on-surface-variant/50">anomaly rate</span>
+              <span className="text-sm font-headline font-bold text-tertiary">{trendLabel}</span>
             </div>
           </div>
         </div>
@@ -218,7 +242,7 @@ export default function AnomalyDetection() {
           </h2>
           <div className="h-4 w-px bg-outline-variant/15" />
           <span className="text-[10px] font-label text-on-surface-variant/40 uppercase tracking-wider">
-            Last 24 hours
+            Live
           </span>
         </div>
       </motion.div>
@@ -251,24 +275,21 @@ export default function AnomalyDetection() {
             </motion.div>
             <div className="flex-1">
               <h4 className="text-sm font-headline font-bold text-on-surface mb-1">
-                Optimize Your Fleet
+                Investigate Resources
               </h4>
               <p className="text-xs font-body text-on-surface-variant/60">
-                Claude has analyzed{" "}
-                <span className="text-primary font-semibold">4,281 resources</span>{" "}
-                and found{" "}
-                <span className="text-secondary font-semibold">
-                  4 additional
-                </span>{" "}
-                potential optimizations not yet classified as anomalies.
+                {anomalyCount > 0
+                  ? `${anomalyCount} active anomalies detected across ${resourceCount} resource${resourceCount !== 1 ? "s" : ""}. Click to investigate.`
+                  : "All resources operating within normal parameters."}
               </p>
             </div>
             <motion.button
               className="btn-primary text-xs whitespace-nowrap"
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
+              onClick={() => navigate("/")}
             >
-              View Insights
+              View Dashboard
             </motion.button>
           </div>
         </GlassCard>
