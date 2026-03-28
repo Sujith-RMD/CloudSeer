@@ -9,7 +9,7 @@ import anthropic
 
 from fastapi import APIRouter
 
-from ml.anomaly.isolation_forest import detect_anomalies
+from ...ml.anomaly.lof_detector import detect_anomalies
 
 from ...db.timeseries_store import TimeSeriesStore
 
@@ -27,28 +27,29 @@ def get_claude_summary(anomaly: dict) -> str:
             return cached_text
 
     try:
-        client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-        msg = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=80,
-            messages=[
-                {
-                    "role": "user",
-                    "content": (
-                        f"In exactly 2 sentences, explain this cloud cost anomaly "
-                        f"to an engineering manager. Be specific and urgent. "
-                        f"Resource: {anomaly['resource_id']}. "
-                        f"Issue: {anomaly['anomaly_type']}. "
-                        f"Confidence: {int(anomaly['confidence'] * 100)}%. "
-                        f"Monthly waste: ${anomaly['cost_impact_usd']}. "
-                        f"Recommended fix: {anomaly['recommended_action']}."
-                    ),
-                }
-            ],
-        )
-        result = msg.content[0].text
-        _summary_cache[cache_key] = (time.time(), result)
-        return result
+        # client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        # msg = client.messages.create(
+        #     model="claude-haiku-4-5-20251001",
+        #     max_tokens=80,
+        #     messages=[
+        #         {
+        #             "role": "user",
+        #             "content": (
+        #                 f"In exactly 2 sentences, explain this cloud cost anomaly "
+        #                 f"to an engineering manager. Be specific and urgent. "
+        #                 f"Resource: {anomaly['resource_id']}. "
+        #                 f"Issue: {anomaly['anomaly_type']}. "
+        #                 f"Confidence: {int(anomaly['confidence'] * 100)}%. "
+        #                 f"Monthly waste: ${anomaly['cost_impact_usd']}. "
+        #                 f"Recommended fix: {anomaly['recommended_action']}."
+        #             ),
+        #         }
+        #     ],
+        # )
+        # result = msg.content[0].text
+        # _summary_cache[cache_key] = (time.time(), result)
+        # return result
+        raise Exception("Claude API is disabled")
     except Exception:
         fallback = (
             f"{anomaly['resource_id']} is {anomaly['anomaly_type'].replace('_', ' ')} "
@@ -100,6 +101,8 @@ def get_anomalies():
                 "recommended_action": item["recommended_action"],
                 "auto_execute": False,
                 "claude_summary": get_claude_summary(anomaly_payload),
+                "detected_at": item.get("detected_at", None),
+                "metric_timestamp": item.get("metric_timestamp", None),
             }
         )
 
