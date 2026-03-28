@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   AreaChart,
@@ -10,42 +10,6 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
-
-const HAS_TIMEZONE_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/i;
-
-const toSafeDate = (rawTimestamp) => {
-  if (!rawTimestamp) return null;
-  if (rawTimestamp instanceof Date) {
-    return Number.isNaN(rawTimestamp.valueOf()) ? null : rawTimestamp;
-  }
-
-  if (typeof rawTimestamp === "number") {
-    const dt = new Date(rawTimestamp);
-    return Number.isNaN(dt.valueOf()) ? null : dt;
-  }
-
-  if (typeof rawTimestamp !== "string") return null;
-
-  let normalized = rawTimestamp.trim();
-  if (!normalized) return null;
-  if (!normalized.includes("T") && normalized.includes(" ")) {
-    normalized = normalized.replace(" ", "T");
-  }
-  if (!HAS_TIMEZONE_SUFFIX.test(normalized)) {
-    normalized = `${normalized}Z`;
-  }
-
-  const dt = new Date(normalized);
-  return Number.isNaN(dt.valueOf()) ? null : dt;
-};
-
-const formatTime = (rawTimestamp) => {
-  const dt = toSafeDate(rawTimestamp);
-  if (!dt) return "--:--";
-  return dt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-};
-
-
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -59,7 +23,7 @@ const CustomTooltip = ({ active, payload, label }) => {
         }}
       >
         <p className="text-on-surface-variant/60 font-label mb-2 text-[10px] uppercase tracking-wider">
-          {formatTime(label)}
+          {new Date(label).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
         </p>
         {payload.map((p, i) => (
           <p
@@ -81,55 +45,69 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function ForecastChart({ forecastData = [], actualData = [] }) {
-  const timeMap = new Map();
-
-  const parseDateToMs = (timestamp) => {
-    if (!timestamp) return null;
-    let normalized = timestamp.trim();
-    if (!normalized.includes('T') && normalized.includes(' ')) {
-      normalized = normalized.replace(' ', 'T');
-    }
-    if (!normalized.endsWith('Z') && !normalized.includes('+')) {
-      normalized += 'Z';
-    }
-    const dt = new Date(normalized);
-    return isNaN(dt.valueOf()) ? null : dt.getTime();
-  };
-
-  actualData.forEach((pt) => {
-    const tMs = parseDateToMs(pt.timestamp);
-    if (tMs === null) return;
+  const transformed = useMemo(() => {
+    const timeMap = new Map();
     
-    // Group by minute
-    const roundedMs = Math.floor(tMs / 60000) * 60000;
-
-    if (!timeMap.has(roundedMs)) {
-      timeMap.set(roundedMs, { timestamp: roundedMs, actual: 0, forecast: null });
-    }
-    timeMap.get(roundedMs).actual += (pt.cost_usd || 0);
-  });
-
-  forecastData.forEach((pt) => {
-    const tMs = parseDateToMs(pt.timestamp);
-    if (tMs === null) return;
+    // 1. Process Actual Data (Limit to last 4 hours for focused view)
+    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+    const nowMs = Date.now();
     
-    // Group by minute
-    const roundedMs = Math.floor(tMs / 60000) * 60000;
-    
-    if (!timeMap.has(roundedMs)) {
-      timeMap.set(roundedMs, { timestamp: roundedMs, actual: null, forecast: null });
-    }
-    // Forecast is total cost, no need to sum
-    timeMap.get(roundedMs).forecast = pt.predicted_cost;
-  });
-
-  const sortedPoints = Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
-
-  const transformed = sortedPoints.map((val) => {
-    return {
-      ...val,
+    const parseToMs = (ts) => {
+      if (!ts) return null;
+      let s = ts.includes("T") ? ts : ts.replace(" ", "T");
+      if (!s.endsWith("Z") && !s.includes("+")) s += "Z";
+      const d = new Date(s);
+      return isNaN(d.valueOf()) ? null : d.getTime();
     };
-  });
+
+    const validActuals = actualData
+      .map(pt => ({ ...pt, tMs: parseToMs(pt.timestamp) }))
+      .filter(pt => pt.tMs && pt.tMs > nowMs - FOUR_HOURS_MS)
+      .sort((a, b) => a.tMs - b.tMs);
+
+    validActuals.forEach((pt) => {
+      const rounded = Math.floor(pt.tMs / 60000) * 60000;
+      if (!timeMap.has(rounded)) {
+        timeMap.set(rounded, { timestamp: rounded, actual: 0, forecast: null });
+      }
+      timeMap.get(rounded).actual = pt.cost_usd;
+    });
+
+    // 2. Process Forecast Data
+    const validForecasts = forecastData
+      .map(pt => ({ ...pt, tMs: parseToMs(pt.timestamp) }))
+      .filter(pt => pt.tMs)
+      .sort((a, b) => a.tMs - b.tMs);
+
+    // Bridge the gap: If we have actuals, make the first forecast start at the last actual's value
+    if (validActuals.length > 0 && validForecasts.length > 0) {
+      const lastActual = validActuals[validActuals.length - 1];
+      const firstForecast = validForecasts[0];
+      
+      // If there's a gap between last actual and first forecast, add a connector point
+      if (firstForecast.tMs > lastActual.tMs) {
+        timeMap.set(lastActual.tMs, { 
+          timestamp: lastActual.tMs, 
+          actual: lastActual.cost_usd, 
+          forecast: lastActual.cost_usd 
+        });
+      }
+    }
+
+    validForecasts.forEach((pt) => {
+      const rounded = Math.floor(pt.tMs / 60000) * 60000;
+      if (!timeMap.has(rounded)) {
+        timeMap.set(rounded, { timestamp: rounded, actual: null, forecast: null });
+      }
+      timeMap.get(rounded).forecast = pt.predicted_cost;
+    });
+
+    return Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+  }, [actualData, forecastData]);
+
+  const lastActualPoint = useMemo(() => {
+    return [...transformed].reverse().find(p => p.actual !== null);
+  }, [transformed]);
 
   return (
     <motion.div
@@ -215,9 +193,9 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
               strokeDasharray: "4 4",
             }}
           />
-          {transformed.filter(t => t.actual !== null).length > 0 && (
+          {lastActualPoint && (
             <ReferenceLine
-              x={transformed.filter(t => t.actual !== null).pop()?.timestamp}
+              x={lastActualPoint.timestamp}
               stroke="rgba(133, 173, 255, 0.25)"
               strokeDasharray="4 4"
               strokeWidth={1.5}
@@ -270,4 +248,3 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
     </motion.div>
   );
 }
-
