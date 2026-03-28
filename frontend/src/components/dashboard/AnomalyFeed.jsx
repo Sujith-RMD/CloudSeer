@@ -137,12 +137,14 @@ export function AnomalyCard({ anomaly, onRemediated }) {
 }
 
 export default function AnomalyFeed({ anomalies = [], onRemediated }) {
+  // Ensure we sort or filter to show all anomalies robustly.
   const list = anomalies.map((anomaly, idx) => ({
     ...anomaly,
     id: `${anomaly.resource_id || "anomaly"}-${idx}`,
     anomaly_type: anomaly.anomaly_type || anomaly.type || "unknown",
     confidence: Number(anomaly.confidence || 0),
     cost_impact_usd: Number(anomaly.cost_impact_usd || 0).toFixed(2),
+    recommended_action: anomaly.type === 'lambda' ? 'limit_concurrency' : (anomaly.recommended_action || 'stop_instance'),
   }));
 
   return (
@@ -172,16 +174,22 @@ export default function AnomalyFeed({ anomalies = [], onRemediated }) {
       </div>
 
       <div className="space-y-3">
-        {list.map((anomaly, i) => (
-          <motion.div
-            key={anomaly.id}
-            initial={{ opacity: 0, x: 8 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.5 + i * 0.1, duration: 0.35 }}
-          >
-            <AnomalyCard anomaly={anomaly} onRemediated={onRemediated} />
-          </motion.div>
-        ))}
+        {list.length === 0 ? (
+          <div className="text-center py-8 text-on-surface-variant/60 font-body text-sm border border-dashed border-outline-variant/20 rounded-xl bg-surface-variant/10">
+            All systems normal
+          </div>
+        ) : (
+          list.map((anomaly, i) => (
+            <motion.div
+              key={anomaly.id}
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.5 + i * 0.1, duration: 0.35 }}
+            >
+              <AnomalyCard anomaly={anomaly} onRemediated={onRemediated} />
+            </motion.div>
+          ))
+        )}
       </div>
     </motion.div>
   );

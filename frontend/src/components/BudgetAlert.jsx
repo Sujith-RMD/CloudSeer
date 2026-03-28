@@ -5,7 +5,9 @@ export function BudgetAlert({ currentMonthlySpend }) {
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState("50");
 
-  const pct = Math.round((currentMonthlySpend / budget) * 100);
+  const numericSpend = Number(currentMonthlySpend) || 0;
+  const numericBudget = Number(budget) || 1;
+  const pct = Math.max(0, Math.round((numericSpend / numericBudget) * 100)) || 0;
   const isWarning = pct >= 70;
   const isDanger = pct >= 90;
 
@@ -48,7 +50,7 @@ export function BudgetAlert({ currentMonthlySpend }) {
             MONTHLY BUDGET
           </span>
           <span style={{ fontFamily: "monospace", fontSize: "11px", color }}>
-            ${currentMonthlySpend.toFixed(2)} / ${budget} ({pct}%)
+            ${numericSpend.toFixed(2)} / ${budget} ({pct}%)
           </span>
         </div>
         <div style={{ height: "6px", background: "rgba(255,255,255,0.06)", borderRadius: "3px" }}>

@@ -66,14 +66,9 @@ class AWSConfig(BaseModel):
 _aws_state = {
     "instance_id": None,
     "cloudwatch": None,
-    "ec2": None
+    "ec2": None,
+    "lambda_client": None
 }
-
-LAMBDA_FUNCTION_NAMES = [
-    name.strip()
-    for name in os.getenv("LAMBDA_FUNCTION_NAMES", "cloudseer-monitor").split(",")
-    if name.strip()
-]
 
 def reinitialize_aws_clients(access_key, secret_key, region, instance_id):
     import boto3
@@ -86,6 +81,12 @@ def reinitialize_aws_clients(access_key, secret_key, region, instance_id):
     )
     _aws_state["ec2"] = boto3.client(
         'ec2',
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        region_name=region
+    )
+    _aws_state["lambda_client"] = boto3.client(
+        'lambda',
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
         region_name=region
@@ -187,8 +188,16 @@ async def poll_lambda_forever():
     while True:
         try:
             cw = _aws_state["cloudwatch"]
-            if cw:
-                for func_name in LAMBDA_FUNCTION_NAMES:
+            lambda_client = _aws_state.get("lambda_client")
+            if cw and lambda_client:
+                try:
+                    # Dynamically fetch real lambda functions from AWS
+                    list_response = lambda_client.list_functions()
+                    real_functions = [f["FunctionName"] for f in list_response.get("Functions", [])]
+                except Exception:
+                    real_functions = []
+
+                for func_name in real_functions:
                     now = datetime.utcnow()
                     start = now - timedelta(minutes=15)
                     dimensions = [{"Name": "FunctionName", "Value": func_name}]

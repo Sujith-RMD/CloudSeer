@@ -13,11 +13,15 @@ def get_metrics():
         resource_id = row["resource_id"] or "unknown"
         resource_type = row["resource_type"] or "ec2"
         key = (resource_id, resource_type)
+        
+        cpu_val = row["cpu"] if resource_type == "ec2" else None
+        inv_val = row["invocations"] if resource_type == "lambda" else None
+        
         metric = {
             "timestamp": row["timestamp"],
-            "cpu": row["cpu"],
+            "cpu": cpu_val,
             "cost_usd": row["cost_usd"],
-            "invocations": row["invocations"],
+            "invocations": inv_val,
         }
         # Include Lambda-specific fields when available
         try:

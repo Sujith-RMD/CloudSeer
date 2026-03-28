@@ -42,41 +42,34 @@ export default function Sidebar() {
       try {
         const data = await fetchMetrics();
         if (!alive || !data?.resources) return;
-        const byType = {};
-        for (const r of data.resources) {
-          const t = r.type || "ec2";
-          if (!byType[t]) byType[t] = [];
-          byType[t].push(r.id);
-        }
+        
+        const resources = data.resources;
+        const ec2Resources = resources.filter(r => r.type === "ec2");
+        const lambdaResources = resources.filter(r => r.type === "lambda");
 
-        const services = [];
-        if (byType.ec2) {
-          services.push({
+        const services = [
+          {
             name: "EC2",
             type: "ec2",
-            count: byType.ec2.length,
+            count: ec2Resources.length,
             color: SERVICE_COLORS.ec2,
-            resourceIds: byType.ec2,
-          });
-        }
-        if (byType.lambda) {
-          services.push({
+            resourceIds: ec2Resources.map(r => r.id),
+          },
+          {
             name: "Lambda",
             type: "lambda",
-            count: byType.lambda.length,
+            count: lambdaResources.length,
             color: SERVICE_COLORS.lambda,
-            resourceIds: byType.lambda,
-          });
-        }
-        // Add more types here as they're supported
-
-        if (services.length > 0) {
-          setInventoryServices(services);
-        }
-      } catch {
-        // Keep last known inventory
+            resourceIds: lambdaResources.map(r => r.id),
+          }
+        ];
+        
+        setInventoryServices(services);
+      } catch (err) {
+        console.error("Failed to load inventory for sidebar:", err);
       }
     };
+
     loadInventory();
     const interval = setInterval(loadInventory, 15000);
     return () => {
@@ -97,7 +90,7 @@ export default function Sidebar() {
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
   };
 
-  const visibleInventoryServices = inventoryServices.filter((svc) => svc.count > 0);
+  const visibleInventoryServices = inventoryServices;
 
   return (
     <aside className="fixed top-0 left-0 h-screen w-[260px] flex flex-col z-50 overflow-hidden"
@@ -272,7 +265,7 @@ export default function Sidebar() {
             {visibleInventoryServices.map((svc) => (
               <motion.div
                 key={svc.name}
-                onClick={() => navigate(`/resources/${encodeURIComponent(svc.resourceIds[0])}`)}
+                onClick={() => navigate(`/resources/${encodeURIComponent(svc.resourceIds[0] || "none")}`)}
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                 style={{
                   background: `${svc.color}08`,

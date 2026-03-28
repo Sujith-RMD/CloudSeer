@@ -13,6 +13,9 @@ import {
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
+    const uniquePayload = payload.filter((p, i, arr) => 
+      arr.findIndex(x => x.name === p.name) === i
+    );
     return (
       <div
         className="rounded-xl p-4 text-xs backdrop-blur-xl"
@@ -25,14 +28,14 @@ const CustomTooltip = ({ active, payload, label }) => {
         <p className="text-on-surface-variant/60 font-label mb-2 text-[10px] uppercase tracking-wider">
           {new Date(label).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
         </p>
-        {payload.map((p, i) => (
+        {uniquePayload.map((p, i) => (
           <p
             key={i}
             className="font-headline font-bold text-sm"
             style={{ color: p.color }}
           >
             {p.name === 'actual' ? 'Actual: ' : 'Forecast: '}
-            ${p.value?.toFixed(4)}
+            ${(typeof p.value === 'number' ? p.value : parseFloat(p.value) || 0).toFixed(4)}
             <span className="text-on-surface-variant/50 font-normal text-xs">
               /hr
             </span>
@@ -44,8 +47,14 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function ForecastChart({ forecastData = [], actualData = [] }) {
+export default function ForecastChart({ forecastData = [], actualData = [], spikeWarning = false, spikeAt = null }) {
   const transformed = useMemo(() => {
+    const costs = actualData.map(d => d.cost_usd).sort((a,b) => a-b);
+    const median = costs[Math.floor(costs.length / 2)] || 0;
+    const filteredActuals = actualData.filter(d => 
+      d.cost_usd <= median * 10 || median === 0
+    );
+
     const timeMap = new Map();
     
     // 1. Process Actual Data (Limit to last 4 hours for focused view)
@@ -60,7 +69,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
       return isNaN(d.valueOf()) ? null : d.getTime();
     };
 
-    const validActuals = actualData
+    const validActuals = filteredActuals
       .map(pt => ({ ...pt, tMs: parseToMs(pt.timestamp) }))
       .filter(pt => pt.tMs && pt.tMs > nowMs - FOUR_HOURS_MS)
       .sort((a, b) => a.tMs - b.tMs);
@@ -70,7 +79,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
       if (!timeMap.has(rounded)) {
         timeMap.set(rounded, { timestamp: rounded, actual: 0, forecast: null });
       }
-      timeMap.get(rounded).actual = pt.cost_usd;
+      timeMap.get(rounded).actual += (pt.cost_usd || 0);
     });
 
     // 2. Process Forecast Data
@@ -86,20 +95,22 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
       
       // If there's a gap between last actual and first forecast, add a connector point
       if (firstForecast.tMs > lastActual.tMs) {
-        timeMap.set(lastActual.tMs, { 
-          timestamp: lastActual.tMs, 
-          actual: lastActual.cost_usd, 
-          forecast: lastActual.cost_usd 
-        });
+        const rounded = Math.floor(lastActual.tMs / 60000) * 60000;
+        if (timeMap.has(rounded)) {
+          timeMap.get(rounded).forecast = timeMap.get(rounded).actual;
+        }
       }
     }
 
     validForecasts.forEach((pt) => {
       const rounded = Math.floor(pt.tMs / 60000) * 60000;
       if (!timeMap.has(rounded)) {
-        timeMap.set(rounded, { timestamp: rounded, actual: null, forecast: null });
+        timeMap.set(rounded, { timestamp: rounded, actual: null, forecast: null, upper: null, lower: null, bounds: null });
       }
       timeMap.get(rounded).forecast = pt.predicted_cost;
+      timeMap.get(rounded).upper = pt.upper;
+      timeMap.get(rounded).lower = pt.lower;
+      timeMap.get(rounded).bounds = [pt.lower, pt.upper];
     });
 
     return Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
@@ -108,6 +119,19 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
   const lastActualPoint = useMemo(() => {
     return [...transformed].reverse().find(p => p.actual !== null);
   }, [transformed]);
+
+  if (!forecastData || forecastData.length === 0) {
+    return (
+      <motion.div
+        className="card-base p-6 flex flex-col items-center justify-center h-[380px]"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-on-surface-variant/60 font-body text-sm">Loading forecast data...</p>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
@@ -134,10 +158,10 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             <span
               className="w-5 h-[2px] rounded-full"
               style={{
-                background: "#ac8aff",
+                background: "#ff9f43",
                 opacity: 0.7,
                 backgroundImage:
-                  "repeating-linear-gradient(90deg, #ac8aff 0, #ac8aff 4px, transparent 4px, transparent 8px)",
+                  "repeating-linear-gradient(90deg, #ff9f43 0, #ff9f43 4px, transparent 4px, transparent 8px)",
               }}
             />
             <span className="text-on-surface-variant/60">Forecast</span>
@@ -154,9 +178,13 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
               <stop offset="100%" stopColor="#85adff" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ac8aff" stopOpacity={0.25} />
-              <stop offset="50%" stopColor="#ac8aff" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="#ac8aff" stopOpacity={0} />
+              <stop offset="0%" stopColor="#ff9f43" stopOpacity={0.25} />
+              <stop offset="50%" stopColor="#ff9f43" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="#ff9f43" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="boundsGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ff9f43" stopOpacity={0.15} />
+              <stop offset="100%" stopColor="#ff9f43" stopOpacity={0.05} />
             </linearGradient>
             {/* Glow filter for lines */}
             <filter id="lineGlow" x="-20%" y="-20%" width="140%" height="140%">
@@ -174,16 +202,20 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             type="number"
             dataKey="timestamp"
             domain={['dataMin', 'dataMax']}
-            tickFormatter={(unixTime) => new Date(unixTime).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
+            tickFormatter={(unixTime) => {
+              if (typeof unixTime !== 'number' || isNaN(unixTime)) return '';
+              return new Date(unixTime).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
+            }}
             tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={{ stroke: "rgba(72,71,74,0.15)" }}
             tickLine={false}
           />
           <YAxis
+            domain={[0, 'auto']}
             tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v) => `$${v}`}
+            tickFormatter={(v) => typeof v === 'number' && !isNaN(v) ? `$${v.toFixed(3)}` : v}
           />
           <Tooltip
             content={<CustomTooltip />}
@@ -209,6 +241,32 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
               }}
             />
           )}
+          {spikeWarning && spikeAt && typeof spikeAt === 'string' && (
+            <ReferenceLine
+              x={new Date(spikeAt.endsWith("Z") ? spikeAt : spikeAt + "Z").getTime()}
+              stroke="#ff4757"
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+              label={{
+                value: "SPIKE WARNING",
+                position: "insideTopLeft",
+                fill: "#ff4757",
+                fontSize: 9,
+                fontFamily: "Inter",
+                fontWeight: 600,
+              }}
+            />
+          )}
+          {transformed.some(d => d.bounds) && (
+            <Area
+              type="monotone"
+              dataKey="bounds"
+              stroke="none"
+              fill="url(#boundsGrad)"
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          )}
           <Area
             type="monotone"
             dataKey="actual"
@@ -229,7 +287,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
           <Area
             type="monotone"
             dataKey="forecast"
-            stroke="#ac8aff"
+            stroke="#ff9f43"
             strokeWidth={2}
             strokeDasharray="8 4"
             fill="url(#forecastGrad)"
@@ -237,10 +295,10 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             dot={false}
             activeDot={{
               r: 5,
-              fill: "#ac8aff",
+              fill: "#ff9f43",
               stroke: "#0e0e10",
               strokeWidth: 2,
-              filter: "drop-shadow(0 0 6px rgba(172, 138, 255, 0.5))",
+              filter: "drop-shadow(0 0 6px rgba(255, 159, 67, 0.5))",
             }}
           />
         </AreaChart>

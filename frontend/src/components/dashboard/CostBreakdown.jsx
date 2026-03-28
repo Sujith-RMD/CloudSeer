@@ -1,16 +1,49 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
-
-const COLORS = ["#00D4FF", "#00FFA3", "#FFB700", "#FF4757"];
-
-export const costBreakdownData = [
-  { name: 'EC2 Compute', value: 8.35, color: '#7aa2ff' },
-  { name: 'Lambda Functions', value: 0.50, color: '#34d399' },
-];
-export const totalMonthlyData = costBreakdownData.reduce((sum, item) => sum + item.value, 0);
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { useMemo } from "react";
 
 export function CostBreakdown({ metrics }) {
-  const costBreakdown = costBreakdownData;
-  const totalMonthly = totalMonthlyData;
+  const { costBreakdown, totalMonthly } = useMemo(() => {
+    let ec2Cost = 0;
+    let lambdaCost = 0;
+    
+    if (metrics && metrics.resources) {
+      metrics.resources.forEach(r => {
+        const points = r.metrics || [];
+        if (points.length > 0) {
+          const latest = points[points.length - 1];
+          const hourlyCost = Number(latest.cost_usd || 0);
+          const monthly = hourlyCost * 24 * 30; // Extrapolate to monthly
+          
+          if (r.type === 'lambda') {
+            lambdaCost += monthly;
+          } else {
+            ec2Cost += monthly;
+          }
+        }
+      });
+    }
+
+    const total = ec2Cost + lambdaCost;
+    
+    // Provide defaults if no data
+    if (total === 0) {
+      return {
+        costBreakdown: [
+          { name: 'EC2 Compute', value: 0, color: '#7aa2ff' },
+          { name: 'Lambda Functions', value: 0, color: '#34d399' }
+        ],
+        totalMonthly: 0
+      };
+    }
+
+    return {
+      costBreakdown: [
+        { name: 'EC2 Compute', value: Number(ec2Cost.toFixed(2)), color: '#7aa2ff' },
+        { name: 'Lambda Functions', value: Number(lambdaCost.toFixed(2)), color: '#34d399' }
+      ],
+      totalMonthly: Number(total.toFixed(2))
+    };
+  }, [metrics]);
 
   return (
     <div style={{

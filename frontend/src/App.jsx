@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Onboarding from "./pages/Onboarding.jsx";
+import React, { useState } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import DashboardLayout from "./components/layout/DashboardLayout.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import AnomalyDetection from "./pages/AnomalyDetection.jsx";
@@ -10,16 +9,7 @@ import Reports from "./pages/Reports.jsx";
 import Settings from "./pages/Settings.jsx";
 
 export default function App() {
-  const [configured, setConfigured] = useState(false);
-
-  const isSettings = window.location.pathname === "/settings";
-
-  // Show full-screen onboarding BEFORE anything else
-  if (!configured && !isSettings) {
-    return <Onboarding onConnected={() => setConfigured(true)} />;
-  }
-
-  // Only show dashboard after connected
+  // Only show dashboard
   return (
     <BrowserRouter>
       <Routes>

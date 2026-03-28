@@ -41,7 +41,7 @@ export default function RemediationTable({ remediations = [] }) {
           Recent Remediations
         </h3>
         <div className="text-sm text-on-surface-variant/70 text-center py-8">
-          No recent remediations found.
+          No remediations yet
         </div>
       </motion.div>
     );
@@ -69,11 +69,13 @@ export default function RemediationTable({ remediations = [] }) {
 
       <div className="space-y-0">
         {/* Header */}
-        <div className="grid grid-cols-[1.2fr_1.2fr_auto_auto] gap-4 px-4 py-2.5 text-[10px] font-label text-on-surface-variant/40 uppercase tracking-[0.15em]">
+        <div className="grid grid-cols-[1fr_1.5fr_1fr_1fr_1fr_1fr] gap-4 px-4 py-2.5 text-[10px] font-label text-on-surface-variant/40 uppercase tracking-[0.15em]">
+          <span>Time</span>
           <span>Resource</span>
           <span>Action</span>
-          <span>Savings</span>
-          <span>Status</span>
+          <span>Before Cost</span>
+          <span>After Cost</span>
+          <span>Saved</span>
         </div>
 
         {/* Rows */}
@@ -83,32 +85,34 @@ export default function RemediationTable({ remediations = [] }) {
             <motion.div
               key={r.id}
               onClick={() => navigate(`/resources/${r.resource}`)}
-              className="grid grid-cols-[1.2fr_1.2fr_auto_auto] gap-4 px-4 py-3.5 rounded-xl hover:bg-surface-container/70 transition-all items-center cursor-pointer group"
+              className="grid grid-cols-[1fr_1.5fr_1fr_1fr_1fr_1fr] gap-4 px-4 py-3.5 rounded-xl hover:bg-surface-container/70 transition-all items-center cursor-pointer group"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 + i * 0.08, duration: 0.35 }}
               whileHover={{ x: 2 }}
             >
+              <p className="text-sm font-body text-on-surface-variant/70">
+                {r.time}
+              </p>
               <div>
                 <p className="text-sm font-body text-on-surface group-hover:text-primary transition-colors">
                   {r.resource}
                 </p>
                 <p className="text-[11px] font-label text-on-surface-variant/50 mt-0.5">
-                  {r.type} · {r.time}
+                  {r.type}
                 </p>
               </div>
-              <p className="text-sm font-body text-on-surface-variant/70">
+              <p className="text-sm font-body text-on-surface-variant/70 capitalize">
                 {r.action}
               </p>
-              <span className="text-sm font-headline font-bold text-tertiary text-glow-tertiary">
+              <p className="text-sm font-body text-on-surface-variant/70">
+                {r.beforeCost}
+              </p>
+              <p className="text-sm font-body text-on-surface-variant/70">
+                {r.afterCost}
+              </p>
+              <span className="text-base font-headline font-bold text-green-500">
                 {r.savings}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-label font-medium ${cfg.bg} ${cfg.color}`}
-                style={{ border: `1px solid ${cfg.borderColor}` }}
-              >
-                <cfg.Icon className="w-3 h-3" />
-                {cfg.label}
               </span>
             </motion.div>
           );

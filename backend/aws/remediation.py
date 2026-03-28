@@ -18,7 +18,7 @@ def stop_instance(instance_id):
     return {"status": "stopped", "instance_id": instance_id}
 
 
-def throttle_lambda(function_name):
+def limit_lambda_concurrency(function_name):
     """Throttle a Lambda function by setting reserved concurrency to 0.
 
     This effectively stops all invocations without deleting the function.

@@ -32,8 +32,13 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
         ]
     )
 
+    # Aggregate real_df by timestamp by summing the cost (handles multiple resources)
+    real_df = real_df.groupby("ds", as_index=False).sum()
+
     combined_df = pd.concat([synthetic_df, real_df], ignore_index=True)
-    combined_df = combined_df.drop_duplicates(subset=["ds"]).sort_values("ds")
+    # Don't arbitrarily drop real data duplicates, though after groupby they shouldn't exist in real_df
+    # Just in case synthetic overlaps with real, drop synthetic duplicates keeping the real ones (which are last)
+    combined_df = combined_df.drop_duplicates(subset=["ds"], keep='last').sort_values("ds")
 
     model = Prophet(
         yearly_seasonality=False,
@@ -52,7 +57,7 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
     spike_warning = False
     spike_at = None
 
-    current_avg = sum(d["cost_usd"] for d in historical_data) / len(historical_data) if historical_data else 0.0
+    current_avg = real_df["y"].mean() if not real_df.empty else 0.0
 
     for _, row in forecast_df.iterrows():
         # Predicts in naive UTC, format as UTC ISO8601

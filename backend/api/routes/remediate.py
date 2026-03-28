@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from datetime import datetime
 import json
 
-from backend.aws.remediation import stop_instance, throttle_lambda
+from backend.aws.remediation import stop_instance, limit_lambda_concurrency
 from backend.db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
@@ -14,7 +14,7 @@ ZERO_COST_ACTIONS = {"stop_instance", "terminate_instance", "scale_to_zero", "li
 class RemediateRequest(BaseModel):
     resource_id: str
     recommended_action: str
-
+    resource_type: str = "ec2"
 
 def _latest_hourly_cost(resource_id: str) -> float:
     rows = store.get_all()
@@ -29,11 +29,9 @@ async def remediate(req: RemediateRequest):
     status = "success"
 
     try:
-        if req.recommended_action == "limit_concurrency":
-            # Lambda-specific remediation: throttle by setting concurrency to 0
-            result = throttle_lambda(req.resource_id)
+        if req.resource_type == "lambda" or req.recommended_action == "limit_concurrency":
+            result = limit_lambda_concurrency(req.resource_id)
         else:
-            # Default EC2 remediation: stop instance
             result = stop_instance(req.resource_id)
     except Exception as exc:
         status = "failed"

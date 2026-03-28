@@ -7,13 +7,7 @@ from datetime import datetime, timedelta
 
 # Setup paths
 script_dir = os.path.dirname(os.path.abspath(__file__))
-db_path = os.path.join(os.path.dirname(script_dir), "cloudseer.db")
-
-# Also handle running from project root
-if not os.path.exists(db_path):
-    db_path = os.path.join(script_dir, "cloudseer.db")
-if not os.path.exists(db_path):
-    db_path = "cloudseer.db"
+db_path = os.path.join(script_dir, "db", "cloudseer.db")
 
 print(f"Using DB: {db_path}")
 
@@ -47,7 +41,7 @@ for i in range(120):
     )
 
 count = store.get_all(limit=None)
-print(f"Seeded {len(count)} data points for {INSTANCE_ID}")
+print(f"Seeded {len(count)} total data points")
 print(f"CPU range: 1.0-4.5% (idle)")
 print(f"Cost per point: ${EC2_COST_PER_HOUR}/hr")
 

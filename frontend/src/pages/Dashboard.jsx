@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { DollarSign, Activity, Shield, Sparkles, Loader2 } from "lucide-react";
 import MetricCard from "../components/common/MetricCard.jsx";
 import ForecastChart from "../components/dashboard/ForecastChart.jsx";
-import { CostBreakdown, totalMonthlyData } from "../components/dashboard/CostBreakdown.jsx";
+import { CostBreakdown } from "../components/dashboard/CostBreakdown.jsx";
 import RemediationTable from "../components/dashboard/RemediationTable.jsx";
 import AnomalyFeed from "../components/dashboard/AnomalyFeed.jsx";
 import { BackgroundRippleEffect } from "../components/ui/background-ripple-effect.jsx";
@@ -103,52 +103,62 @@ export default function Dashboard() {
     }
   }, [isAnalyzing]);
 
-  const latestMetric = useMemo(() => {
-    const resource = metrics.resources?.[0];
-    const points = resource?.metrics || [];
-    return points.length ? points[points.length - 1] : null;
+  const hourlyCost = useMemo(() => {
+    if (!metrics?.resources || metrics.resources.length === 0) return "0.000";
+    
+    const calculated = metrics?.resources?.reduce((sum, r) => {
+      const latest = r.metrics?.[r.metrics.length - 1];
+      return sum + (parseFloat(latest?.cost_usd) || 0);
+    }, 0) || 0;
+    
+    return calculated.toFixed(4);
   }, [metrics]);
 
-  const hourlyCost = latestMetric
-    ? Number(latestMetric.cost_usd || 0).toFixed(4)
-    : "0.000";
+  const currentSpend = useMemo(() => {
+    return Number(hourlyCost) * 24 * 30;
+  }, [hourlyCost]);
 
-  const currentSpend = totalMonthlyData; // 8.85
+  const latestMetric = useMemo(() => {
+    if (!metrics?.resources || metrics.resources.length === 0) return null;
+    const resource = metrics.resources[0];
+    const points = resource.metrics || [];
+    return points.length > 0 ? points[points.length - 1] : null;
+  }, [metrics]);
 
   const resourceCount = metrics?.resources?.length || 0;
   const anomalyCount = anomaliesData?.anomalies?.length || 0;
   const autoRemediationStats = useMemo(() => {
-    const anomalies = Array.isArray(anomaliesData?.anomalies)
-      ? anomaliesData.anomalies
+    const remediationsList = Array.isArray(remediationsData?.remediations)
+      ? remediationsData.remediations
       : [];
-    const autoRemediated = anomalies.filter((anomaly) => Boolean(anomaly?.auto_execute));
-    const estimatedMonthlySavings = autoRemediated.reduce(
-      (sum, anomaly) => sum + Number(anomaly?.cost_impact_usd || 0),
-      0,
+    
+    const count = remediationsList.length;
+    // Calculate monthly savings based on remediations response
+    const estimatedMonthlySavings = remediationsList.reduce(
+      (sum, row) => {
+        const beforeCost = Number(row?.before_cost || 0);
+        const afterCost = Number(row?.after_cost || 0);
+        const hourlySavings = Math.max(0, beforeCost - afterCost);
+        return sum + (hourlySavings * 24 * 30);
+      },
+      0
     );
 
     return {
-      count: autoRemediated.length,
+      count,
       estimatedMonthlySavings,
     };
-  }, [anomaliesData]);
-  const futureSpikeAt = useMemo(() => {
-    const now = Date.now();
-    const directSpike = parseIso(forecast?.spike_at);
-    if (directSpike && directSpike.getTime() > now) {
-      return directSpike;
-    }
+  }, [remediationsData]);
 
-    const forecastPoints = Array.isArray(forecast?.forecast) ? forecast.forecast : [];
-    const nextFuturePoint = forecastPoints
-      .map((point) => parseIso(point?.timestamp))
-      .filter((dt) => dt && dt.getTime() > now)
-      .sort((a, b) => a.getTime() - b.getTime())[0];
+  const futureSpikeAt = forecast?.spike_at 
+    ? new Date(forecast.spike_at).toLocaleTimeString('en-US', {
+        hour: '2-digit', 
+        minute: '2-digit'
+      })
+    : null;
 
-    return nextFuturePoint || null;
-  }, [forecast]);
   const spikeTrendLabel = futureSpikeAt
-    ? `Spike expected at ${futureSpikeAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`
+    ? `Spike expected at ${futureSpikeAt}`
     : "Stable next 6h";
   const remediations = useMemo(() => {
     const rows = Array.isArray(remediationsData?.remediations)
@@ -170,7 +180,9 @@ export default function Dashboard() {
         type: String(row?.action_taken || "").includes("concurrency") || !(row?.resource_id || "").startsWith("i-") ? "lambda" : "ec2",
         time: prettyTime,
         action: String(row?.action_taken || "unknown_action").replace(/_/g, " "),
-        savings: `$${savingsValue.toFixed(2)}/hr`,
+        savings: `$${(beforeCost * 24 * 30).toFixed(2)}/mo`,
+        beforeCost: `$${(beforeCost).toFixed(4)}/hr`,
+        afterCost: `$0.00/hr`,
         status: row?.status === "success" ? "success" : row?.status === "failed" ? "rollback" : "remediation",
       };
     });
@@ -199,7 +211,7 @@ export default function Dashboard() {
               Real-time cloud cost intelligence across your AWS infrastructure.
               Monitoring{" "}
               <span className="text-primary font-medium">
-                {resourceCount} resource{resourceCount !== 1 ? "s" : ""}
+                {(metrics?.resources?.length || 0)} resource{(metrics?.resources?.length !== 1) ? "s" : ""}
               </span>{" "}
               in your AWS environment.
             </p>
@@ -281,8 +293,10 @@ export default function Dashboard() {
       {/* Forecast chart */}
       <motion.div className="mb-8" variants={staggerItem}>
         <ForecastChart 
-          forecastData={forecast.forecast || []} 
-          actualData={metrics.resources?.flatMap(r => r.metrics) || []} 
+          forecastData={forecast?.forecast || []} 
+          actualData={metrics.resources?.flatMap(r => r.metrics || []) || []}
+          spikeWarning={forecast?.spike_warning}
+          spikeAt={forecast?.spike_at}
         />
       </motion.div>
 
