@@ -49,7 +49,7 @@ export default function DashboardLayout() {
             </div>
             <div className="h-4 w-px bg-outline-variant/20" />
             <span className="text-xs font-label text-on-surface-variant/60 tracking-wider font-mono">
-              {timeString} UTC
+              {timeString}
             </span>
             <div className="h-4 w-px bg-outline-variant/20" />
             <span className="text-[10px] font-label px-2 py-0.5 rounded-full bg-primary/8 text-primary/70 tracking-wider">

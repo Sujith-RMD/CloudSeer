@@ -83,33 +83,44 @@ const CustomTooltip = ({ active, payload, label }) => {
 export default function ForecastChart({ forecastData = [], actualData = [] }) {
   const timeMap = new Map();
 
+  const parseDateToMs = (timestamp) => {
+    if (!timestamp) return null;
+    let normalized = timestamp.trim();
+    if (!normalized.includes('T') && normalized.includes(' ')) {
+      normalized = normalized.replace(' ', 'T');
+    }
+    if (!normalized.endsWith('Z') && !normalized.includes('+')) {
+      normalized += 'Z';
+    }
+    const dt = new Date(normalized);
+    return isNaN(dt.valueOf()) ? null : dt.getTime();
+  };
+
   actualData.forEach((pt) => {
-    if (!pt.timestamp) return;
-    const tObj = toSafeDate(pt.timestamp);
-    if (!tObj) return;
+    const tMs = parseDateToMs(pt.timestamp);
+    if (tMs === null) return;
     
     // Group by minute
-    const tMs = Math.floor(tObj.getTime() / 60000) * 60000;
+    const roundedMs = Math.floor(tMs / 60000) * 60000;
 
-    if (!timeMap.has(tMs)) {
-      timeMap.set(tMs, { timestamp: tMs, actual: 0, forecast: null });
+    if (!timeMap.has(roundedMs)) {
+      timeMap.set(roundedMs, { timestamp: roundedMs, actual: 0, forecast: null });
     }
-    timeMap.get(tMs).actual += (pt.cost_usd || 0);
+    timeMap.get(roundedMs).actual += (pt.cost_usd || 0);
   });
 
   forecastData.forEach((pt) => {
-    if (!pt.timestamp) return;
-    const tObj = toSafeDate(pt.timestamp);
-    if (!tObj) return;
+    const tMs = parseDateToMs(pt.timestamp);
+    if (tMs === null) return;
     
     // Group by minute
-    const tMs = Math.floor(tObj.getTime() / 60000) * 60000;
+    const roundedMs = Math.floor(tMs / 60000) * 60000;
     
-    if (!timeMap.has(tMs)) {
-      timeMap.set(tMs, { timestamp: tMs, actual: null, forecast: null });
+    if (!timeMap.has(roundedMs)) {
+      timeMap.set(roundedMs, { timestamp: roundedMs, actual: null, forecast: null });
     }
     // Forecast is total cost, no need to sum
-    timeMap.get(tMs).forecast = pt.predicted_cost;
+    timeMap.get(roundedMs).forecast = pt.predicted_cost;
   });
 
   const sortedPoints = Array.from(timeMap.values()).sort((a, b) => a.timestamp - b.timestamp);
@@ -185,7 +196,7 @@ export default function ForecastChart({ forecastData = [], actualData = [] }) {
             type="number"
             dataKey="timestamp"
             domain={['dataMin', 'dataMax']}
-            tickFormatter={formatTime}
+            tickFormatter={(unixTime) => new Date(unixTime).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: true })}
             tick={{ fill: "#767577", fontSize: 10, fontFamily: "Inter" }}
             axisLine={{ stroke: "rgba(72,71,74,0.15)" }}
             tickLine={false}

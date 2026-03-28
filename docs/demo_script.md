@@ -91,8 +91,23 @@ You need to know *why* you chose your tech stack. If a judge asks, "Why did you 
 **Q: "What if the auto-remediation kills a critical production server?"**  
 **A:** "This is solved by Tagging guardrails. In a real environment, CloudSeer evaluates `AutoKill=True` and `Environment=Dev` tags. A production system flagged by ML would trigger an 'Alert Only' workflow—routing the Claude summary to Slack for human approval—rather than an autonomous shutdown."
 
-**Q: "You showed a Reports and Automation page. Are those fully functional?"**  
-**A:** "The Dashboard and Anomaly remediation flows are our live MVP validating the core AI pipelines (Prophet, Isolation Forest, Boto3, Claude). The Reports and Automation command-center pages represent our enterprise scale vision. They demonstrate how the product will look to a C-Suite executive managing thousands of nodes in our post-hackathon roadmap."
+---
 
-**Q: "Did you actually build this entire platform in 24 hours?"**  
-**A:** "Yes. The backend runs FastAPI in Python to orchestrate Boto3 AWS API calls. Data is pipelined into SQLite, modeled with Pandas, Scikit-learn, and Prophet, then summarized using Anthropic Claude. The frontend is a React application built with Vite and Tailwind."
+## 🚀 Part 5: Future Roadmap (How we SCALE to win)
+
+*If the judges ask: "What's next?" or "How do you make this a business?", hit them with these 5 high-impact points.*
+
+1. **Multi-Cloud Supremacy (Azure & GCP)**: 
+   * "We are scaling past AWS. Our architecture is provider-agnostic, and our next milestone is integrating GCP and Azure to provide a single 'Glass Plane' for cross-cloud cost governance."
+2. **LLM-Driven Policy Engine**: 
+   * "Imagine saying: *'Stop all Mumbai dev instances if they idle for 1 hour on weekends.'* We are building a Natural Language engine so managers can define complex infrastructure rules by simply chatting with the system."
+3. **Automatic Greenhouse Gas (GHG) reporting**: 
+   * "We will map cost savings directly to CO2 emission reductions. CloudSeer will automatically generate ESG compliance reports for the CFO, proving the tangible environmental impact of their cloud optimization."
+4. **Predictive Capacity Planning**: 
+   * "Using our Prophet ML model, we will suggest the exact moment to buy Reserved Instances or Savings Plans *before* a predicted scale-up, locking in low prices based on forecasted traffic demand."
+5. **Interactive ChatOps Integration**: 
+   * "We are bringing CloudSeer to Slack and Teams. When an anomaly is detected, it will DM the owner: *'Your Dev server is idle. Click [Stop] or [Ignore].'* Instant remediation where the engineers already work."
+
+---
+
+**FINAL VERDICT:** You have a working live demo, a rock-solid problem-statement match, and a future-proof roadmap. Go win that hackathon!
