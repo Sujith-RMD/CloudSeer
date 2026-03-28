@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Server, Cpu, DollarSign } from "lucide-react";
+import { ArrowLeft, Server, Cpu, DollarSign, Zap, Clock, AlertTriangle } from "lucide-react";
 import CostUtilChart from "../components/resource/CostUtilChart.jsx";
 import AnomalyLog from "../components/resource/AnomalyLog.jsx";
 import RemediationEvents from "../components/resource/RemediationEvents.jsx";
@@ -26,6 +26,21 @@ const staggerItem = {
   },
 };
 
+const RESOURCE_ICONS = {
+  ec2: Server,
+  lambda: Zap,
+};
+
+const RESOURCE_LABELS = {
+  ec2: "Live EC2 data from CloudWatch metrics and cost estimator.",
+  lambda: "Live Lambda metrics from CloudWatch — invocations, duration & errors.",
+};
+
+const RESOURCE_COLORS = {
+  ec2: "133, 173, 255",
+  lambda: "245, 158, 11",
+};
+
 export default function ResourceDetail() {
   const { id: routeResourceId } = useParams();
   const { data } = usePolling(api.getMetrics, 10000, { resources: [] });
@@ -43,6 +58,11 @@ export default function ResourceDetail() {
     }
     return data.resources.find((entry) => entry.id === targetResourceId) || null;
   }, [data, targetResourceId]);
+
+  const resourceType = resource?.type || "ec2";
+  const isLambda = resourceType === "lambda";
+  const accentRgb = RESOURCE_COLORS[resourceType] || RESOURCE_COLORS.ec2;
+  const ResourceIcon = RESOURCE_ICONS[resourceType] || Server;
 
   const latestMetric = useMemo(() => {
     const points = resource?.metrics || [];
@@ -63,6 +83,10 @@ export default function ResourceDetail() {
 
   const currentCpu = latestMetric?.cpu;
   const currentCost = latestMetric?.cost_usd;
+  const currentInvocations = latestMetric?.invocations;
+  const currentDuration = latestMetric?.duration_ms;
+  const currentErrors = latestMetric?.errors;
+
   const mtdSpend = useMemo(
     () => (resource?.metrics || []).reduce((sum, point) => sum + (Number(point.cost_usd) || 0), 0),
     [resource],
@@ -77,11 +101,11 @@ export default function ResourceDetail() {
       .map((event) => ({
         title: event.type?.replaceAll("_", " ") || "Detected anomaly",
         detail: event.claude_summary || `Recommended action: ${event.recommended_action}`,
-        icon: Cpu,
+        icon: isLambda ? Zap : Cpu,
         color: "text-error",
         dotColor: "bg-error",
       }));
-  }, [anomalyData]);
+  }, [anomalyData, targetResourceId, isLambda]);
 
   const remediationEvents = useMemo(() => {
     const anomalies = anomalyData?.anomalies || [];
@@ -93,7 +117,7 @@ export default function ResourceDetail() {
         result: "Pending execution",
         time: "Live",
       }));
-  }, [anomalyData]);
+  }, [anomalyData, targetResourceId]);
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show">
@@ -115,7 +139,7 @@ export default function ResourceDetail() {
         className="card-base p-7 mb-8 relative overflow-hidden"
         variants={staggerItem}
         style={{
-          boxShadow: "0 0 40px rgba(133, 173, 255, 0.04)",
+          boxShadow: `0 0 40px rgba(${accentRgb}, 0.04)`,
         }}
       >
         {/* Decorative top line */}
@@ -123,7 +147,7 @@ export default function ResourceDetail() {
           className="absolute top-0 left-0 right-0 h-[1px]"
           style={{
             background:
-              "linear-gradient(90deg, transparent, rgba(133, 173, 255, 0.2), rgba(172, 138, 255, 0.1), transparent)",
+              `linear-gradient(90deg, transparent, rgba(${accentRgb}, 0.2), rgba(${accentRgb}, 0.1), transparent)`,
           }}
         />
 
@@ -133,48 +157,103 @@ export default function ResourceDetail() {
               className="w-14 h-14 rounded-xl flex items-center justify-center relative"
               style={{
                 background:
-                  "linear-gradient(135deg, rgba(133, 173, 255, 0.1), rgba(133, 173, 255, 0.05))",
-                border: "1px solid rgba(133, 173, 255, 0.1)",
+                  `linear-gradient(135deg, rgba(${accentRgb}, 0.1), rgba(${accentRgb}, 0.05))`,
+                border: `1px solid rgba(${accentRgb}, 0.1)`,
               }}
               whileHover={{ scale: 1.05, rotate: 5 }}
             >
-              <Server className="w-7 h-7 text-primary/70" />
+              <ResourceIcon className="w-7 h-7" style={{ color: `rgba(${accentRgb}, 0.7)` }} />
             </motion.div>
             <div>
               <h1 className="text-2xl font-headline font-extrabold text-on-surface tracking-tight mb-1">
                 {displayedResourceId}
               </h1>
-              <p className="text-sm font-body text-on-surface-variant/60 max-w-xl">
-                Live EC2 data from CloudWatch metrics and cost estimator.
-              </p>
+              <div className="flex items-center gap-2">
+                <span
+                  className="px-2 py-0.5 rounded-full text-[9px] font-label font-bold uppercase tracking-wider"
+                  style={{
+                    background: `rgba(${accentRgb}, 0.1)`,
+                    color: `rgba(${accentRgb}, 0.8)`,
+                  }}
+                >
+                  {resourceType}
+                </span>
+                <p className="text-sm font-body text-on-surface-variant/60 max-w-xl">
+                  {RESOURCE_LABELS[resourceType] || "Live resource metrics."}
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Quick stats */}
           <div className="flex items-center gap-6">
-            <div className="text-right">
-              <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
-                Avg CPU
-              </span>
-              <div className="flex items-center gap-1.5 justify-end">
-                <Cpu className="w-3.5 h-3.5 text-primary/50" />
-                <span className="text-lg font-headline font-bold text-on-surface">
-                  {currentCpu != null ? `${Number(currentCpu).toFixed(1)}%` : "--"}
-                </span>
-              </div>
-            </div>
-            <div className="h-8 w-px bg-outline-variant/10" />
-            <div className="text-right">
-              <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
-                Current Cost
-              </span>
-              <div className="flex items-center gap-1.5 justify-end">
-                <DollarSign className="w-3.5 h-3.5 text-secondary/50" />
-                <span className="text-lg font-headline font-bold text-on-surface">
-                  {currentCost != null ? `$${Number(currentCost).toFixed(4)}` : "--"}
-                </span>
-              </div>
-            </div>
+            {isLambda ? (
+              <>
+                {/* Lambda stats: Invocations, Duration, Errors */}
+                <div className="text-right">
+                  <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                    Invocations
+                  </span>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <Zap className="w-3.5 h-3.5" style={{ color: `rgba(${accentRgb}, 0.5)` }} />
+                    <span className="text-lg font-headline font-bold text-on-surface">
+                      {currentInvocations != null ? Math.round(currentInvocations) : "--"}
+                    </span>
+                  </div>
+                </div>
+                <div className="h-8 w-px bg-outline-variant/10" />
+                <div className="text-right">
+                  <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                    Avg Duration
+                  </span>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <Clock className="w-3.5 h-3.5 text-secondary/50" />
+                    <span className="text-lg font-headline font-bold text-on-surface">
+                      {currentDuration != null ? `${Number(currentDuration).toFixed(0)}ms` : "--"}
+                    </span>
+                  </div>
+                </div>
+                <div className="h-8 w-px bg-outline-variant/10" />
+                <div className="text-right">
+                  <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                    Errors
+                  </span>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <AlertTriangle className="w-3.5 h-3.5 text-error/50" />
+                    <span className={`text-lg font-headline font-bold ${currentErrors > 0 ? "text-error" : "text-on-surface"}`}>
+                      {currentErrors != null ? Math.round(currentErrors) : "--"}
+                    </span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* EC2 stats: CPU, Cost */}
+                <div className="text-right">
+                  <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                    Avg CPU
+                  </span>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <Cpu className="w-3.5 h-3.5 text-primary/50" />
+                    <span className="text-lg font-headline font-bold text-on-surface">
+                      {currentCpu != null ? `${Number(currentCpu).toFixed(1)}%` : "--"}
+                    </span>
+                  </div>
+                </div>
+                <div className="h-8 w-px bg-outline-variant/10" />
+                <div className="text-right">
+                  <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
+                    Current Cost
+                  </span>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <DollarSign className="w-3.5 h-3.5 text-secondary/50" />
+                    <span className="text-lg font-headline font-bold text-on-surface">
+                      {currentCost != null ? `$${Number(currentCost).toFixed(4)}` : "--"}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </motion.div>

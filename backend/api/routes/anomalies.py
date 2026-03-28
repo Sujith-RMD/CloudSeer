@@ -43,6 +43,15 @@ def get_anomalies():
     metrics = []
 
     for row in rows:
+        try:
+            duration_ms = float(row["duration_ms"] or 0.0)
+        except (KeyError, IndexError):
+            duration_ms = 0.0
+        try:
+            errors = float(row["errors"] or 0.0)
+        except (KeyError, IndexError):
+            errors = 0.0
+
         metrics.append(
             {
                 "resource_id": row["resource_id"] or "unknown",
@@ -50,6 +59,8 @@ def get_anomalies():
                 "cpu": float(row["cpu"] or 0.0),
                 "cost_usd": float(row["cost_usd"] or 0.0),
                 "invocations": float(row["invocations"] or 0.0),
+                "duration_ms": duration_ms,
+                "errors": errors,
                 "timestamp": row["timestamp"],
             }
         )

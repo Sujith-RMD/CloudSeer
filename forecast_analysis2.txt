@@ -1,0 +1,24 @@
+﻿=== COST VALUE DISTRIBUTION ===
+  cost_usd=0.0001933333333333333 -> 76 rows (77.6%)
+  cost_usd=0.0116 -> 22 rows (22.4%)
+
+=== COST TRANSITION TIMELINE ===
+  CHANGED at 2026-03-27T19:45:29.215566Z: cost_usd = 0.0001933333333333333 (was None)
+  CHANGED at 2026-03-28T05:52:32Z: cost_usd = 0.0116 (was 0.0001933333333333333)
+
+=== WHAT THIS MEANS ===
+The cost_usd is NOT derived from actual AWS billing data.
+It's a FIXED value from estimate_ec2_cost():
+  - Old poller used: estimate_ec2_cost(60)  = 0.0116 * (60/3600) = $0.000193/min
+  - New poller uses: estimate_ec2_cost(3600) = 0.0116 * (3600/3600) = $0.0116/hr
+
+The forecast model (Prophet) is seeing:
+  1. 7 days of SYNTHETIC data (~$0.010-0.028 with realistic seasonality)
+  2. Real data that is just a FLAT constant ($0.0116 or $0.000193)
+  3. Prophet blends these and produces ~$0.012-0.013 predictions
+
+VERDICT: The forecast is 'correct' in that Prophet is doing its best,
+but it's forecasting a MEANINGLESS signal (a fixed constant).
+The cost_usd doesn't vary with actual usage - it's just hourly rate * time period.
+For the forecast to be USEFUL, cost should vary based on actual CPU usage,
+invocations, or real AWS Cost Explorer data.
