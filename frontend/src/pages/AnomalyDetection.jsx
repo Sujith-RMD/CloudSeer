@@ -6,6 +6,7 @@ import DetectionFeed from "../components/anomaly/DetectionFeed.jsx";
 import GlassCard from "../components/common/GlassCard.jsx";
 import { SlidingDiagonals } from "../components/ui/sliding-diagonals.jsx";
 import { fetchAnomalies } from "../api/client.js";
+import { ModelExplainer } from "../components/ModelExplainer.jsx";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -272,6 +273,11 @@ export default function AnomalyDetection() {
             </motion.button>
           </div>
         </GlassCard>
+      </motion.div>
+
+      {/* Model Explainer Panel */}
+      <motion.div variants={staggerItem}>
+        <ModelExplainer />
       </motion.div>
     </motion.div>
   );

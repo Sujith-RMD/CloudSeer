@@ -3,8 +3,8 @@ from pydantic import BaseModel
 from datetime import datetime
 import json
 
-from ...aws.remediation import stop_instance
-from ...db.timeseries_store import TimeSeriesStore
+from backend.aws.remediation import stop_instance
+from backend.db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
 store = TimeSeriesStore()

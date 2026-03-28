@@ -4,7 +4,7 @@ CloudSeer is a real-time cloud cost intelligence product.
 
 It continuously ingests AWS telemetry, estimates cost, detects anomalies, forecasts near-term spend, and supports one-click remediation through a React operator console.
 
-Date of this context snapshot: March 28, 2026.
+Date of this context snapshot: March 28, 2026 (Updated with finalized UI/ML fixes).
 
 ## What Is Working Today
 

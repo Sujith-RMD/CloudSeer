@@ -58,9 +58,9 @@ Current implementation:
   - `remediate(resourceId, recommendedAction)` -> `POST /api/remediate`
   - Sends JSON body with `resource_id` and `recommended_action`
 
-Important backend mismatch today:
+Important routing alignment:
 
-- Backend remediation route currently ignores request body and always stops one hardcoded instance.
+- Remediation route correctly passes request body to the backend, which parses and executes the specified `resource_id` securely.
 
 ## 5) Data Refresh Patterns
 
@@ -171,15 +171,13 @@ Resource block components:
 ## 9) Known Frontend Constraints
 
 1. API base URL is hardcoded (no `VITE_API_BASE_URL` usage yet).
-2. Remediation request body is sent but not honored by backend.
-3. `ResourceDetail` is not yet fully route-param-driven for dynamic IDs.
-4. Several sections still combine live data with demo/static values.
-5. No auth-aware route guards yet.
+2. `ResourceDetail` is not yet fully route-param-driven for dynamic IDs.
+3. Several sections still combine live data with demo/static values, though Forecast and Remediation tables are highly integrated with the real API.
+4. No auth-aware route guards yet.
 
 ## 10) Frontend Priorities
 
 1. Move API base URL to env config.
 2. Make `ResourceDetail` use route param with fallback behavior.
 3. Add loading/error/skeleton states consistently across all live panels.
-4. Connect remediation table to persisted backend remediation history endpoint.
-5. Add export/report interactions for reports route.
+4. Add export/report interactions for reports route.

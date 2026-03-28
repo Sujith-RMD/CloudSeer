@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from ...db.timeseries_store import TimeSeriesStore
+from backend.db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
 store = TimeSeriesStore()

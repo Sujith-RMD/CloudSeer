@@ -10,8 +10,44 @@ class TimeSeriesStore:
         self.conn.row_factory = sqlite3.Row
         self.create_table()
         self.create_remediations_table()
+        self.create_aws_config_table()
         self.ensure_columns()
         self.ensure_remediations_columns()
+
+    def create_aws_config_table(self):
+        self.conn.execute("""
+            CREATE TABLE IF NOT EXISTS aws_config (
+                id INTEGER PRIMARY KEY,
+                access_key TEXT,
+                secret_key TEXT,
+                region TEXT,
+                instance_id TEXT,
+                updated_at TEXT
+            )
+        """)
+        self.conn.commit()
+
+    def save_aws_config(self, access_key, secret_key, region, instance_id):
+        import datetime
+        self.conn.execute("DELETE FROM aws_config")  # only one config at a time
+        self.conn.execute(
+            "INSERT INTO aws_config VALUES (1,?,?,?,?,?)",
+            (access_key, secret_key, region, 
+             instance_id, datetime.datetime.utcnow().isoformat())
+        )
+        self.conn.commit()
+
+    def get_aws_config(self):
+        cursor = self.conn.execute("SELECT * FROM aws_config WHERE id=1")
+        row = cursor.fetchone()
+        if not row:
+            return None
+        return {
+            "access_key": row["access_key"],
+            "secret_key": row["secret_key"],
+            "region": row["region"],
+            "instance_id": row["instance_id"]
+        }
 
     def create_table(self):
         self.conn.execute("""

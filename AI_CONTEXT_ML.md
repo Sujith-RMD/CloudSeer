@@ -45,7 +45,9 @@ Algorithm flow:
 
 Current high-confidence idle rule behavior:
 
-- For rule-detected idle EC2, confidence floor is forced into approximately `0.94-0.95`.
+- The moving average for the last 10 points is evaluated. If average CPU < 20.0%, it overrides.
+- For rule-detected idle EC2, confidence is forced into the `0.94-0.95` range.
+- Cost impact is natively calculated dynamically based on a monthly roll-up (`cost_per_hour * 24 * 30`).
 - Recommended action becomes `stop_instance`.
 
 Output shape per resource:

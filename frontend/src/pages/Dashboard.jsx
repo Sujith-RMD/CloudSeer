@@ -3,9 +3,11 @@ import { motion } from "framer-motion";
 import { DollarSign, Activity, Shield, Sparkles } from "lucide-react";
 import MetricCard from "../components/common/MetricCard.jsx";
 import ForecastChart from "../components/dashboard/ForecastChart.jsx";
+import { CostBreakdown, totalMonthlyData } from "../components/dashboard/CostBreakdown.jsx";
 import RemediationTable from "../components/dashboard/RemediationTable.jsx";
 import AnomalyFeed from "../components/dashboard/AnomalyFeed.jsx";
 import { BackgroundRippleEffect } from "../components/ui/background-ripple-effect.jsx";
+import { BudgetAlert } from "../components/BudgetAlert.jsx";
 import { fetchAnomalies, fetchForecast, fetchMetrics, fetchRemediations } from "../api/client.js";
 
 const staggerContainer = {
@@ -97,6 +99,9 @@ export default function Dashboard() {
   const hourlyCost = latestMetric
     ? Number(latestMetric.cost_usd || 0).toFixed(4)
     : "0.000";
+
+  const currentSpend = totalMonthlyData; // 8.85
+
   const resourceCount = metrics?.resources?.length || 0;
   const anomalyCount = anomaliesData?.anomalies?.length || 0;
   const autoRemediationStats = useMemo(() => {
@@ -218,6 +223,11 @@ export default function Dashboard() {
         </div>
       </motion.div>
 
+      {/* Budget Banner */}
+      <motion.div variants={staggerItem}>
+        <BudgetAlert currentMonthlySpend={currentSpend} />
+      </motion.div>
+
       {/* Metric cards row */}
       <motion.div className="grid grid-cols-3 gap-5 mb-8" variants={staggerItem}>
         <MetricCard
@@ -259,6 +269,10 @@ export default function Dashboard() {
           forecastData={forecast.forecast || []} 
           actualData={metrics.resources?.flatMap(r => r.metrics) || []} 
         />
+      </motion.div>
+
+      <motion.div className="mb-8" variants={staggerItem}>
+        <CostBreakdown metrics={metrics} />
       </motion.div>
 
       {/* Bottom section: Remediations + Anomalies */}

@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:8000";
+const BASE_URL = "";
 
 async function getJson(path) {
   const response = await fetch(`${BASE_URL}${path}`);
@@ -53,4 +53,10 @@ export const api = {
   getRemediations: fetchRemediations,
   fetchAnomalies,
   remediate,
+  configure: (credentials) => fetch(`${BASE_URL}/api/configure`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(credentials)
+  }).then(r => r.json()),
+  getConfig: () => fetch(`${BASE_URL}/api/configure`).then(r => r.json()),
 };

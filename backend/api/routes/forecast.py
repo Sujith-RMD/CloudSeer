@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from ml.forecasting.prophet_model import train_and_forecast
 
-from ...db.timeseries_store import TimeSeriesStore
+from backend.db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
 store = TimeSeriesStore()

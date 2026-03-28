@@ -78,7 +78,7 @@ This is production app-path ML, not notebook-only experimentation.
 
 ### Priority A (stability and observability)
 
-1. Add unit tests for anomaly edge cases (sparse data, constant data, high noise).
+1. (DONE) Tuned anomaly threshold moving average to correctly flag < 20% CPU over last 10 points.
 2. Add tests for forecast response shape and spike threshold behavior.
 3. Add inference timing and error metrics logging.
 

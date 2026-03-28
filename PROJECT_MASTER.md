@@ -163,19 +163,26 @@ Returns anomaly-only items after ML filtering:
 
 ### POST `/api/remediate`
 
-Current backend implementation ignores request body and always attempts to stop one hardcoded instance ID.
-
-Typical response:
+Current backend implementation safely accepts a payload representing the intent (`resource_id`, `recommended_action`), tracks the `before_cost`, derives `after_cost` logic, triggers the system fix, and logs an entry to the `remediations` SQLite table.
 
 ```json
 {
-  "message": "Remediation executed",
+  "success": true,
+  "before_cost": 0.0116,
+  "after_cost": 0.0,
+  "action_taken": "stop_instance",
+  "resource_id": "i-0da3659219976da09",
+  "status": "success",
   "details": {
     "status": "stopped",
     "instance_id": "i-0da3659219976da09"
   }
 }
 ```
+
+### GET `/api/remediations`
+
+Returns a historical log list table out of the internal database of all system-applied remediations to be queried by the dashboard tables.
 
 ## 6) Important Hardcoded Values and Behavioral Constraints
 
@@ -188,7 +195,9 @@ Typical response:
 
 ## 7) Data Model
 
-SQLite table: `metrics`
+SQLite tables: 
+
+1. `metrics`
 
 Columns:
 
@@ -200,7 +209,20 @@ Columns:
 - `cost_usd` REAL
 - `invocations` REAL
 
-Read pattern today: ascending by timestamp with optional limit.
+Read pattern: ascending by timestamp with optional limit.
+
+2. `remediations`
+
+Columns:
+
+- `id` INTEGER PRIMARY KEY AUTOINCREMENT
+- `timestamp` TEXT
+- `resource_id` TEXT
+- `action_taken` TEXT
+- `status` TEXT
+- `before_cost` REAL
+- `after_cost` REAL
+- `details` TEXT
 
 ## 8) Stack and Versions
 
@@ -256,20 +278,16 @@ pip install -r requirements.txt
 ## 10) Known Gaps and Risks
 
 1. Single-resource focus: runtime flow is effectively one EC2 instance.
-2. Remediation API does not honor frontend-requested `resource_id` or `recommended_action` yet.
-3. No remediation audit/history persistence endpoint in backend.
-4. No auth, tenancy, or RBAC boundary in API layer.
-5. Forecasting retrains on each request and may scale poorly under load.
-6. Reports page exists in routing but remains lightweight in operational depth.
+2. No auth, tenancy, or RBAC boundary in API layer.
+3. Forecasting retrains on each request and may scale poorly under load.
+4. Reports page exists in routing but remains lightweight in operational depth.
 
 ## 11) Near-Term Execution Priorities
 
-1. Parameterize remediation endpoint and validate action safety server-side.
-2. Externalize all hardcoded IDs/URLs to env and config.
-3. Add remediation events table and `GET /api/remediations` endpoint.
-4. Introduce model caching and basic inference telemetry.
-5. Expand resource coverage beyond EC2 to Lambda/S3.
-6. Add authentication and org/tenant scoping.
+1. Externalize all hardcoded IDs/URLs to env and config.
+2. Introduce model caching and basic inference telemetry.
+3. Expand resource coverage beyond EC2 to Lambda/S3.
+4. Add authentication and org/tenant scoping.
 
 ## 12) Claude Prompt Starter (Copy/Paste)
 

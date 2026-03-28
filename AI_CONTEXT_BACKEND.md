@@ -129,13 +129,33 @@ Summary generation behavior:
 - Uses in-memory TTL cache (120 seconds) keyed by resource + anomaly type.
 - Falls back to deterministic local string on any exception.
 
+### GET `/api/remediations`
+
+Returns a list of historic remediations executed by the system:
+```json
+{
+  "remediations": [
+    {
+      "id": 1,
+      "timestamp": "2026-03-28T00:32:15Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{...}"
+    }
+  ]
+}
+```
+
 ### POST `/api/remediate`
 
 Implementation file: `backend/api/routes/remediate.py`
 
-- Calls `stop_instance(INSTANCE_ID)`.
-- Current route does not parse request body.
-- Any `resource_id` or `recommended_action` sent by frontend is currently ignored.
+- Safely parses and validates request body (`resource_id`, `recommended_action`).
+- Associates `before_cost` (from the most recent telemetry) and derives `after_cost` based on action impact.
+- Persists remediation execution to SQLite (`remediations` table).
 
 ## 5) Persistence Layer
 
@@ -143,7 +163,9 @@ File: `backend/db/timeseries_store.py`
 
 SQLite DB path default: `cloudseer.db`.
 
-Table: `metrics`
+Tables: 
+
+1. `metrics`
 
 Columns:
 
@@ -154,6 +176,18 @@ Columns:
 - `cpu` REAL
 - `cost_usd` REAL
 - `invocations` REAL
+
+2. `remediations`
+
+Columns: 
+- `id` INTEGER PRIMARY KEY AUTOINCREMENT
+- `timestamp` TEXT
+- `resource_id` TEXT 
+- `action_taken` TEXT
+- `status` TEXT
+- `before_cost` REAL
+- `after_cost` REAL
+- `details` TEXT
 
 Utility behavior:
 
@@ -198,16 +232,12 @@ Notes:
 
 ## 8) Known Backend Gaps
 
-1. EC2-first single-instance runtime path (hardcoded ID).
-2. Remediation request is not parameterized/validated by body payload.
-3. No remediation history table/API.
-4. No auth, RBAC, or tenant scoping.
-5. CloudWatch module `backend/aws/cloudwatch_client.py` remains TODO and is not used in main runtime path.
+1. EC2-first single-instance runtime path (hardcoded ID mapping to fallback when unavailable).
+2. No auth, RBAC, or tenant scoping.
+3. CloudWatch module `backend/aws/cloudwatch_client.py` remains TODO and is not fully utilized in main runtime path.
 
 ## 9) Priority Improvements
 
-1. Move hardcoded instance ID to env/config.
-2. Add safe action contract for remediation body (`resource_id`, `action`, validation).
-3. Persist remediation executions and expose read API.
-4. Add observability fields (poll latency, API inference latency, error counters).
-5. Add resource onboarding model for multi-resource ingestion.
+1. Move hardcoded instance ID to env/config natively. 
+2. Add observability fields (poll latency, API inference latency, error counters).
+3. Add resource onboarding model for multi-resource ingestion.

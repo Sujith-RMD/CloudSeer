@@ -32,19 +32,19 @@ Design goals:
 
 ### Motion language
 
-- Entrance stagger for page sections.
-- Pulsing status indicators for live streams.
-- Hover/tap micro-interactions for operator confidence.
-- Animated separator sweeps to imply live data flow.
+- Complex CSS Keyframes driving immersive experiences (`shimmerSlide`, `floatOrb`, `pulse-glow`).
+- Active background ambient orbs that drift and breathe randomly behind glass cards.
+- Screen layouts feature a scan-line cockpit overlay with fine noise textures to feel like a high-tech terminal.
+- Text shadows are used actively for `text-glow` primitives on metric focal points.
 
 ## 3) Information Architecture by Page
 
 ### Dashboard
 
 - KPI cards for spend, anomaly count, and automation outcomes.
-- Forecast chart with actual vs forecast overlay.
+- Forecast chart mapping a focused 4-hour window horizon, blending seamless data transitions with 12-hour AM/PM formatting.
 - Anomaly feed with direct remediation trigger.
-- Remediation table region for operational history.
+- Remediation table connected to real backend SQLite history to view log operations dynamically.
 
 ### Anomalies
 

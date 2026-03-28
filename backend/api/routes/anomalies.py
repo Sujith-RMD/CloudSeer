@@ -11,7 +11,7 @@ from fastapi import APIRouter
 
 from ...ml.anomaly.lof_detector import detect_anomalies
 
-from ...db.timeseries_store import TimeSeriesStore
+from backend.db.timeseries_store import TimeSeriesStore
 
 router = APIRouter()
 store = TimeSeriesStore()
@@ -26,39 +26,14 @@ def get_claude_summary(anomaly: dict) -> str:
         if time.time() - cached_time < 120:
             return cached_text
 
-    try:
-        # client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-        # msg = client.messages.create(
-        #     model="claude-haiku-4-5-20251001",
-        #     max_tokens=80,
-        #     messages=[
-        #         {
-        #             "role": "user",
-        #             "content": (
-        #                 f"In exactly 2 sentences, explain this cloud cost anomaly "
-        #                 f"to an engineering manager. Be specific and urgent. "
-        #                 f"Resource: {anomaly['resource_id']}. "
-        #                 f"Issue: {anomaly['anomaly_type']}. "
-        #                 f"Confidence: {int(anomaly['confidence'] * 100)}%. "
-        #                 f"Monthly waste: ${anomaly['cost_impact_usd']}. "
-        #                 f"Recommended fix: {anomaly['recommended_action']}."
-        #             ),
-        #         }
-        #     ],
-        # )
-        # result = msg.content[0].text
-        # _summary_cache[cache_key] = (time.time(), result)
-        # return result
-        raise Exception("Claude API is disabled")
-    except Exception:
-        fallback = (
-            f"{anomaly['resource_id']} is {anomaly['anomaly_type'].replace('_', ' ')} "
-            f"with {int(anomaly['confidence'] * 100)}% confidence. "
-            f"Estimated monthly waste: ${anomaly['cost_impact_usd']} - "
-            f"immediate {anomaly['recommended_action'].replace('_', ' ')} recommended."
-        )
-        _summary_cache[cache_key] = (time.time(), fallback)
-        return fallback
+fallback = (
+        f"{anomaly['resource_id']} is {anomaly['anomaly_type'].replace('_', ' ')} "
+        f"with {int(anomaly['confidence'] * 100)}% confidence. "
+        f"Estimated monthly waste: ${anomaly['cost_impact_usd']} - "
+        f"immediate {anomaly['recommended_action'].replace('_', ' ')} recommended."
+    )
+    _summary_cache[cache_key] = (time.time(), fallback)
+    return fallback
 
 
 @router.get("/anomalies")

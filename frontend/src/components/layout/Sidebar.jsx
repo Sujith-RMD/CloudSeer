@@ -248,6 +248,7 @@ export default function Sidebar() {
       {/* Footer */}
       <div className="px-3 pb-4 space-y-0.5 border-t border-outline-variant/[0.08] pt-3">
         <motion.button
+          onClick={() => navigate('/settings')}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-on-surface-variant/60 hover:bg-surface-container/50 hover:text-on-surface w-full transition-colors"
           whileHover={{ x: 2 }}
         >
