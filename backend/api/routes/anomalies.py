@@ -26,7 +26,7 @@ def get_claude_summary(anomaly: dict) -> str:
         if time.time() - cached_time < 120:
             return cached_text
 
-fallback = (
+    fallback = (
         f"{anomaly['resource_id']} is {anomaly['anomaly_type'].replace('_', ' ')} "
         f"with {int(anomaly['confidence'] * 100)}% confidence. "
         f"Estimated monthly waste: ${anomaly['cost_impact_usd']} - "
