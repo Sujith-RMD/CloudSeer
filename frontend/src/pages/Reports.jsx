@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { FileText, Clock, TrendingDown, DollarSign, BarChart3, Calendar, Download } from "lucide-react";
+import { SlidingDiagonals } from "../components/ui/sliding-diagonals.jsx";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -65,7 +66,8 @@ const reports = [
 
 export default function Reports() {
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative">
+      <SlidingDiagonals />
       {/* Header */}
       <motion.div className="mb-10 relative" variants={staggerItem}>
         <div className="flex items-start justify-between">
