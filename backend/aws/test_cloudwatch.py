@@ -24,7 +24,7 @@ print("✅ STORING DATA...")
 
 for dp in response['Datapoints']:
     cpu = dp['Average']
-    cost = estimate_ec2_cost(300)
+    cost = estimate_ec2_cost(3600)
 
     store.insert(
         str(dp['Timestamp']),

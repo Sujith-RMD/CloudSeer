@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { AlertCircle, CheckCircle, Activity } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 export default function AnomalyLog({ events = [] }) {
 
@@ -17,6 +17,12 @@ export default function AnomalyLog({ events = [] }) {
       <div className="relative space-y-0">
         {/* Vertical connector line */}
         <div className="absolute left-[7px] top-3 bottom-3 w-px bg-outline-variant/20" />
+
+        {events.length === 0 && (
+          <p className="relative z-10 text-xs font-body text-on-surface-variant/70 py-2 pl-6">
+            No live anomalies for this resource.
+          </p>
+        )}
 
         {events.map((event, i) => {
           const Icon = event.icon;

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Zap, Search, Loader2 } from "lucide-react";
 import { fetchRemediate } from "../../api/client.js";
 
@@ -33,13 +34,20 @@ export default function DetectionCard({
   severity = "critical",
   confidence,
   costImpact,
+  resourceId,
+  recommendedAction,
   claudeSummary,
   index = 0,
 }) {
+  const navigate = useNavigate();
   const sev = severityConfig[severity] || severityConfig.medium;
   const confidencePercent = (confidence * 100).toFixed(0);
   const [animatedConfidence, setAnimatedConfidence] = useState(0);
   const [isFixing, setIsFixing] = useState(false);
+  const [fixOutcome, setFixOutcome] = useState(null);
+
+  const toReadableHourly = (hourlyCost, decimals = 4) =>
+    Number(hourlyCost || 0).toFixed(decimals);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -49,10 +57,23 @@ export default function DetectionCard({
   }, [confidencePercent, index]);
 
   const handleAutoFix = async () => {
+    if (!resourceId || !recommendedAction) {
+      alert("Missing resource context for auto-fix.");
+      return;
+    }
+
     setIsFixing(true);
     try {
-      const result = await fetchRemediate();
-      alert(`Remediation Successful: ${result.message}\nStatus: ${result.details?.status}`);
+      const result = await fetchRemediate(resourceId, recommendedAction);
+      const beforeCost = Number(result?.before_cost || 0);
+      const afterCost = Number(result?.after_cost || 0);
+      const savedCost = Math.max(0, beforeCost - afterCost);
+
+      setFixOutcome({
+        beforeHourly: toReadableHourly(beforeCost, 3),
+        afterHourly: toReadableHourly(afterCost, 2),
+        savedHourly: toReadableHourly(savedCost, 3),
+      });
     } catch (err) {
       alert("Failed to auto-fix: " + err.message);
     } finally {
@@ -209,6 +230,7 @@ export default function DetectionCard({
       {/* Actions */}
       <div className="flex items-center gap-3 pt-2">
         <motion.button
+          onClick={() => navigate(`/resources/${resourceId}`)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-on-surface/80 transition-all relative overflow-hidden"
           style={{
             border: "1px solid rgba(72, 71, 74, 0.15)",
@@ -240,6 +262,29 @@ export default function DetectionCard({
           {isFixing ? "Fixing..." : "Auto-Fix"}
         </motion.button>
       </div>
+
+      {fixOutcome && (
+        <motion.div
+          className="rounded-lg p-3 border mt-1"
+          style={{
+            background: "rgba(133, 173, 255, 0.06)",
+            borderColor: "rgba(133, 173, 255, 0.2)",
+          }}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          <p className="text-[11px] text-on-surface-variant/75 uppercase tracking-wider mb-1">
+            Auto-Fix Result
+          </p>
+          <p className="text-sm font-medium text-on-surface">
+            Before: ${fixOutcome.beforeHourly}/hr {"->"} After: ${fixOutcome.afterHourly}/hr. Saved.
+          </p>
+          <p className="text-xs text-tertiary mt-1">
+            Estimated savings: ${fixOutcome.savedHourly}/hr
+          </p>
+        </motion.div>
+      )}
     </motion.div>
   );
 }

@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { DollarSign, Activity, Shield, Sparkles } from "lucide-react";
 import MetricCard from "../components/common/MetricCard.jsx";
 import ForecastChart from "../components/dashboard/ForecastChart.jsx";
 import RemediationTable from "../components/dashboard/RemediationTable.jsx";
 import AnomalyFeed from "../components/dashboard/AnomalyFeed.jsx";
-import { fetchAnomalies, fetchForecast, fetchMetrics } from "../api/client.js";
+import { fetchAnomalies, fetchForecast, fetchMetrics, fetchRemediations } from "../api/client.js";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -25,25 +25,55 @@ const staggerItem = {
   },
 };
 
+const HAS_TIMEZONE_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/i;
+
+const parseIso = (value) => {
+  if (!value || typeof value !== "string") return null;
+  let normalized = value.trim();
+  if (!normalized) return null;
+
+  if (!normalized.includes("T") && normalized.includes(" ")) {
+    normalized = normalized.replace(" ", "T");
+  }
+  if (!HAS_TIMEZONE_SUFFIX.test(normalized)) {
+    normalized = `${normalized}Z`;
+  }
+
+  const dt = new Date(normalized);
+  return Number.isNaN(dt.valueOf()) ? null : dt;
+};
+
 export default function Dashboard() {
   const [metrics, setMetrics] = useState({ resources: [] });
   const [forecast, setForecast] = useState({ forecast: [], spike_warning: false, spike_at: null });
-  const [anomalies, setAnomalies] = useState({ anomalies: [] });
+  const [anomaliesData, setAnomaliesData] = useState({ anomalies: [] });
+  const [remediationsData, setRemediationsData] = useState({ remediations: [] });
+
+  const refreshRemediations = useCallback(async () => {
+    try {
+      const remediations = await fetchRemediations();
+      setRemediationsData(remediations || { remediations: [] });
+    } catch {
+      // Keep last known entries when history fetch fails.
+    }
+  }, []);
 
   useEffect(() => {
     let alive = true;
 
     const loadAll = async () => {
       try {
-        const [m, f, a] = await Promise.all([
+        const [m, f, a, r] = await Promise.all([
           fetchMetrics(),
           fetchForecast(),
           fetchAnomalies(),
+          fetchRemediations(),
         ]);
         if (!alive) return;
         setMetrics(m || { resources: [] });
         setForecast(f || { forecast: [], spike_warning: false, spike_at: null });
-        setAnomalies(a || { anomalies: [] });
+        setAnomaliesData(a || { anomalies: [] });
+        setRemediationsData(r || { remediations: [] });
       } catch {
         // Keep UI up with safe defaults when backend is temporarily unavailable.
       }
@@ -55,7 +85,7 @@ export default function Dashboard() {
       alive = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [refreshRemediations]);
 
   const latestMetric = useMemo(() => {
     const resource = metrics.resources?.[0];
@@ -63,8 +93,69 @@ export default function Dashboard() {
     return points.length ? points[points.length - 1] : null;
   }, [metrics]);
 
-  const hourlyCost = (latestMetric?.cost_usd ?? 0).toFixed(4);
-  const anomalyCount = anomalies.anomalies?.length || 0;
+  const hourlyCost = latestMetric
+    ? Number(latestMetric.cost_usd || 0).toFixed(4)
+    : "0.000";
+  const resourceCount = metrics?.resources?.length || 0;
+  const anomalyCount = anomaliesData?.anomalies?.length || 0;
+  const autoRemediationStats = useMemo(() => {
+    const anomalies = Array.isArray(anomaliesData?.anomalies)
+      ? anomaliesData.anomalies
+      : [];
+    const autoRemediated = anomalies.filter((anomaly) => Boolean(anomaly?.auto_execute));
+    const estimatedMonthlySavings = autoRemediated.reduce(
+      (sum, anomaly) => sum + Number(anomaly?.cost_impact_usd || 0),
+      0,
+    );
+
+    return {
+      count: autoRemediated.length,
+      estimatedMonthlySavings,
+    };
+  }, [anomaliesData]);
+  const futureSpikeAt = useMemo(() => {
+    const now = Date.now();
+    const directSpike = parseIso(forecast?.spike_at);
+    if (directSpike && directSpike.getTime() > now) {
+      return directSpike;
+    }
+
+    const forecastPoints = Array.isArray(forecast?.forecast) ? forecast.forecast : [];
+    const nextFuturePoint = forecastPoints
+      .map((point) => parseIso(point?.timestamp))
+      .filter((dt) => dt && dt.getTime() > now)
+      .sort((a, b) => a.getTime() - b.getTime())[0];
+
+    return nextFuturePoint || null;
+  }, [forecast]);
+  const spikeTrendLabel = futureSpikeAt
+    ? `Spike expected at ${futureSpikeAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`
+    : "Stable next 6h";
+  const remediations = useMemo(() => {
+    const rows = Array.isArray(remediationsData?.remediations)
+      ? remediationsData.remediations
+      : [];
+
+    return rows.map((row) => {
+      const beforeCost = Number(row?.before_cost || 0);
+      const afterCost = Number(row?.after_cost || 0);
+      const savingsValue = Math.max(0, beforeCost - afterCost);
+      const timestamp = parseIso(row?.timestamp);
+      const prettyTime = timestamp && !Number.isNaN(timestamp.valueOf())
+        ? timestamp.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+        : "--:--";
+
+      return {
+        id: row?.id ?? `${row?.resource_id || "resource"}-${row?.timestamp || "now"}`,
+        resource: row?.resource_id || "unknown",
+        type: "ec2",
+        time: prettyTime,
+        action: String(row?.action_taken || "unknown_action").replace(/_/g, " "),
+        savings: `$${savingsValue.toFixed(2)}/hr`,
+        status: row?.status === "success" ? "success" : "rollback",
+      };
+    });
+  }, [remediationsData]);
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show">
@@ -87,9 +178,10 @@ export default function Dashboard() {
             <p className="text-sm font-body text-on-surface-variant/70 max-w-lg">
               Real-time cloud cost intelligence across your AWS infrastructure.
               Monitoring{" "}
-              <span className="text-primary font-medium">48 resources</span>{" "}
-              across{" "}
-              <span className="text-secondary font-medium">3 regions</span>.
+              <span className="text-primary font-medium">
+                {resourceCount} resource{resourceCount !== 1 ? "s" : ""}
+              </span>{" "}
+              in your AWS environment.
             </p>
           </div>
 
@@ -131,8 +223,8 @@ export default function Dashboard() {
           prefix="$"
           value={hourlyCost}
           suffix="/hr"
-          trend={forecast.spike_warning ? 1 : -1}
-          trendLabel={forecast.spike_warning ? `Spike expected at ${forecast.spike_at}` : "Stable next 6h"}
+          trend={futureSpikeAt ? 1 : -1}
+          trendLabel={spikeTrendLabel}
           glowColor="primary"
           icon={DollarSign}
         />
@@ -146,10 +238,14 @@ export default function Dashboard() {
         />
         <MetricCard
           label="Auto-Remediations"
-          value="12"
+          value={String(autoRemediationStats.count)}
           suffix="today"
           trend={-1}
-          trendLabel="$64.20 saved this session"
+          trendLabel={
+            autoRemediationStats.count > 0
+              ? `$${autoRemediationStats.estimatedMonthlySavings.toFixed(2)} est. monthly savings`
+              : "No automated actions"
+          }
           glowColor="tertiary"
           icon={Shield}
         />
@@ -168,8 +264,11 @@ export default function Dashboard() {
         className="grid grid-cols-[2fr_1fr] gap-6"
         variants={staggerItem}
       >
-        <RemediationTable />
-        <AnomalyFeed anomalies={anomalies.anomalies || []} />
+        <RemediationTable remediations={remediations} />
+        <AnomalyFeed
+          anomalies={anomaliesData.anomalies || []}
+          onRemediated={refreshRemediations}
+        />
       </motion.div>
     </motion.div>
   );

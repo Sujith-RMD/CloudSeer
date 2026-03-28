@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
   AlertTriangle,
   Zap,
-  Server,
   FileText,
   Eye,
   Settings,
@@ -15,26 +14,20 @@ import {
 
 const navItems = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard", badge: null },
-  { path: "/anomalies", icon: AlertTriangle, label: "Anomalies", badge: "3" },
+  { path: "/anomalies", icon: AlertTriangle, label: "Anomalies", badge: null },
   { path: "/automation", icon: Zap, label: "Automation", badge: null },
-  {
-    path: "/resources/compute-cluster-alpha",
-    icon: Server,
-    label: "Resources",
-    badge: null,
-  },
   { path: "/reports", icon: FileText, label: "Reports", badge: null },
 ];
 
 const inventoryServices = [
-  { name: "EC2", count: 14, color: "#85adff" },
-  { name: "Lambda", count: 8, color: "#ac8aff" },
-  { name: "S3", count: 23, color: "#9bffce" },
-  { name: "RDS", count: 3, color: "#ff716c" },
+  { name: "EC2", count: 1, color: "#85adff" },
 ];
+
+const visibleInventoryServices = inventoryServices.filter((svc) => svc.count > 0);
 
 export default function Sidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [hoveredItem, setHoveredItem] = useState(null);
   const [uptime, setUptime] = useState(0);
 
@@ -220,10 +213,11 @@ export default function Sidebar() {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {inventoryServices.map((svc) => (
+            {visibleInventoryServices.map((svc) => (
               <motion.div
                 key={svc.name}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors cursor-default"
+                onClick={() => navigate('/resources/i-0da3659219976da09')}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                 style={{
                   background: `${svc.color}08`,
                 }}

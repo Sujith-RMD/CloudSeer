@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, CheckCircle, Sparkles, Shield, TrendingDown } from "lucide-react";
 import CostDriftChart from "../components/anomaly/CostDriftChart.jsx";
 import DetectionFeed from "../components/anomaly/DetectionFeed.jsx";
 import GlassCard from "../components/common/GlassCard.jsx";
+import { fetchAnomalies } from "../api/client.js";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -25,6 +26,25 @@ const staggerItem = {
 
 export default function AnomalyDetection() {
   const [activeTab, setActiveTab] = useState("active");
+  const [anomalyCount, setAnomalyCount] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const data = await fetchAnomalies();
+        if (alive && data?.anomalies) {
+          setAnomalyCount(data.anomalies.length);
+        }
+      } catch {}
+    };
+    load();
+    const interval = setInterval(load, 10000);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show">
@@ -112,7 +132,7 @@ export default function AnomalyDetection() {
               </motion.div>
               <div>
                 <span className="text-3xl font-headline font-extrabold text-on-surface text-glow-error">
-                  3
+                  {anomalyCount}
                 </span>
                 <p className="text-[10px] font-label text-on-surface-variant/50 uppercase tracking-[0.15em]">
                   Active Detections

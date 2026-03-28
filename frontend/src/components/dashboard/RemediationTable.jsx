@@ -1,5 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { CheckCircle, RotateCcw, Wrench, ArrowUpRight } from "lucide-react";
 
 const statusConfig = {
@@ -27,6 +28,7 @@ const statusConfig = {
 };
 
 export default function RemediationTable({ remediations = [] }) {
+  const navigate = useNavigate();
   if (!remediations || remediations.length === 0) {
     return (
       <motion.div
@@ -79,6 +81,7 @@ export default function RemediationTable({ remediations = [] }) {
           return (
             <motion.div
               key={r.id}
+              onClick={() => navigate(`/resources/${r.resource}`)}
               className="grid grid-cols-[1.2fr_1.2fr_auto_auto] gap-4 px-4 py-3.5 rounded-xl hover:bg-surface-container/70 transition-all items-center cursor-pointer group"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}

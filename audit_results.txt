@@ -1,0 +1,304 @@
+
+==================================================
+TEST: Root
+URL: http://localhost:8000/
+STATUS: 200 (2.1s)
+RESPONSE: {
+  "status": "ok",
+  "message": "CloudSeer API is running",
+  "endpoints": [
+    "/api/metrics",
+    "/api/forecast",
+    "/api/anomalies",
+    "/api/remediate"
+  ]
+}
+
+==================================================
+TEST: Metrics
+URL: http://localhost:8000/api/metrics
+STATUS: 200 (2.0s)
+RESPONSE: {
+  "resources": [
+    {
+      "id": "i-0da3659219976da09",
+      "type": "ec2",
+      "metrics": [
+        {
+          "timestamp": "2026-03-27T22:36:16Z",
+          "cpu": 2.403902025647268,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:37:16Z",
+          "cpu": 3.2419337450457277,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:38:16Z",
+          "cpu": 1.8507598061344084,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:39:16Z",
+          "cpu": 2.4022860683060214,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:40:16Z",
+          "cpu": 3.772669986805365,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:41:16Z",
+          "cpu": 1.0754609543337403,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:42:16Z",
+          "cpu": 1.2165905733740652,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:43:16Z",
+          "cpu": 1.7136003000182662,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:44:16Z",
+          "cpu": 4.285915105091555,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:45:16Z",
+          "cpu": 1.5490707019451342,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:46:16Z",
+          "cpu": 2.0425324434255696,
+          "cost_usd": 0.0116,
+          "invocations": 0.0
+        },
+        {
+          "timestamp": "2026-03-27T22:47:16Z",
+          "cpu": 3.7483545040394874,
+     
+Resources count: 1
+First resource: i-0da3659219976da09, type: ec2, metrics count: 121
+Latest metric: cpu=14.092531586906635, cost_usd=0.0116, ts=2026-03-28T00:36:52Z
+
+==================================================
+TEST: Anomalies
+URL: http://localhost:8000/api/anomalies
+STATUS: 200 (4.0s)
+RESPONSE: {
+  "anomalies": [
+    {
+      "resource_id": "i-0da3659219976da09",
+      "type": "idle_instance",
+      "confidence": 0.95,
+      "cost_impact_usd": 8.35,
+      "recommended_action": "stop_instance",
+      "auto_execute": false,
+      "claude_summary": "EC2 instance i-0da3659219976da09 is idle and wasting $8.35 monthly with 95% confidence\u2014we should stop it immediately to eliminate this cost. This requires urgent action as the instance is consuming resources without providing value and can be stopped now with the recommended remediation."
+    }
+  ]
+}
+Anomalies count: 1
+  type=idle_instance, confidence=0.95, cost=8.35
+  claude_summary: EC2 instance i-0da3659219976da09 is idle and wasting $8.35 monthly with 95% confidence—we should stop it immediately to 
+
+==================================================
+TEST: Remediate
+URL: http://localhost:8000/api/remediate
+STATUS: 200 (3.0s)
+RESPONSE: {
+  "success": true,
+  "before_cost": 0.0116,
+  "after_cost": 0.0,
+  "action_taken": "stop_instance",
+  "resource_id": "i-0da3659219976da09",
+  "status": "success",
+  "details": {
+    "status": "stopped",
+    "instance_id": "i-0da3659219976da09"
+  }
+}
+
+==================================================
+TEST: Remediations List
+URL: http://localhost:8000/api/remediations?limit=5
+STATUS: 200 (2.0s)
+RESPONSE: {
+  "remediations": [
+    {
+      "id": 5,
+      "timestamp": "2026-03-28T00:37:18Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{\"status\": \"stopped\", \"instance_id\": \"i-0da3659219976da09\"}"
+    },
+    {
+      "id": 4,
+      "timestamp": "2026-03-28T00:34:59Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{\"status\": \"stopped\", \"instance_id\": \"i-0da3659219976da09\"}"
+    },
+    {
+      "id": 3,
+      "timestamp": "2026-03-28T00:34:08Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{\"status\": \"stopped\", \"instance_id\": \"i-0da3659219976da09\"}"
+    },
+    {
+      "id": 2,
+      "timestamp": "2026-03-28T00:33:32Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{\"status\": \"stopped\", \"instance_id\": \"i-0da3659219976da09\"}"
+    },
+    {
+      "id": 1,
+      "timestamp": "2026-03-28T00:32:15Z",
+      "resource_id": "i-0da3659219976da09",
+      "action_taken": "stop_instance",
+      "status": "success",
+      "before_cost": 0.0116,
+      "after_cost": 0.0,
+      "details": "{\"status\": \"stopped\", \"instance_id\": \"i-0da3659219976da09\"}"
+    }
+  ]
+}
+
+Testing Forecast (may take 15-30s)...
+
+==================================================
+TEST: Forecast
+URL: http://localhost:8000/api/forecast
+STATUS: 200 (2.4s)
+RESPONSE: {
+  "resource_id": null,
+  "forecast": [
+    {
+      "timestamp": "2026-03-27T22:39:16Z",
+      "predicted_cost": 0.0123,
+      "lower": 0.01011,
+      "upper": 0.01434
+    },
+    {
+      "timestamp": "2026-03-27T22:40:16Z",
+      "predicted_cost": 0.01228,
+      "lower": 0.01025,
+      "upper": 0.01434
+    },
+    {
+      "timestamp": "2026-03-27T22:41:16Z",
+      "predicted_cost": 0.01227,
+      "lower": 0.01014,
+      "upper": 0.01441
+    },
+    {
+      "timestamp": "2026-03-27T22:42:16Z",
+      "predicted_cost": 0.01225,
+      "lower": 0.01015,
+      "upper": 0.01444
+    },
+    {
+      "timestamp": "2026-03-27T22:43:16Z",
+      "predicted_cost": 0.01223,
+      "lower": 0.01011,
+      "upper": 0.01433
+    },
+    {
+      "timestamp": "2026-03-27T22:44:16Z",
+      "predicted_cost": 0.01222,
+      "lower": 0.01018,
+      "upper": 0.01428
+    },
+    {
+      "timestamp": "2026-03-27T22:45:16Z",
+      "predicted_cost": 0.0122,
+      "lower": 0.01015,
+      "upper": 0.01425
+    },
+    {
+      "timestamp": "2026-03-27T22:46:16Z",
+      "predicted_cost": 0.01218,
+      "lower": 0.00997,
+      "upper": 0.01424
+    },
+    {
+      "timestamp": "2026-03-27T22:47:16Z",
+      "predicted_cost": 0.01217,
+      "lower": 0.01017,
+      "upper": 0.01439
+    },
+    {
+      "timestamp": "2026-03-27T22:48:16Z",
+      "predicted_cost": 0.01215,
+      "lower": 0.00999,
+      "upper": 0.01426
+    },
+    {
+      "timestamp": "2026-03-27T22:49:16Z",
+      "predicted_cost": 0.01213,
+      "lower": 0.00996,
+      "upper": 0.01429
+    },
+    {
+      "timestamp": "2026-03-27T22:50:16Z",
+      "predicted_cost": 0.01212,
+      "lower": 0.01001,
+      "upper": 0.01424
+    },
+    {
+      "timestamp": "2026-03-27T22:51:16Z",
+      "predicted_cost": 0.0121,
+      "lower": 0.00984,
+      "upper": 0.01433
+    },
+    {
+      "timestamp": "2026-03-27T22:52:16Z",
+      "predicted_cost": 0.01209,
+      "lower": 0.00989,
+      "upper": 0.01417
+    },
+    {
+      "timestamp": "2026-03-27T22:53:16Z",
+      "pr
+Forecast points: 180
+Spike warning: False
+Spike at: None
+
+==================================================
+SQLite data count:
+Metrics rows: 121
+Remediations rows: 5
+
+==================================================
+ALL TESTS COMPLETE

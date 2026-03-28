@@ -4,10 +4,10 @@ import { motion } from "framer-motion";
 function AnimatedNumber({ value, decimals = 0, duration = 1200 }) {
   const [display, setDisplay] = useState("0");
   const ref = useRef(null);
-  const started = useRef(false);
+  const startedFor = useRef(null);
 
   useEffect(() => {
-    if (started.current) return;
+    if (startedFor.current === value) return;
 
     const numericValue = parseFloat(String(value).replace(/,/g, ""));
     if (isNaN(numericValue)) {
@@ -15,7 +15,7 @@ function AnimatedNumber({ value, decimals = 0, duration = 1200 }) {
       return;
     }
 
-    started.current = true;
+    startedFor.current = value;
     const start = performance.now();
 
     const animate = (now) => {
@@ -33,6 +33,13 @@ function AnimatedNumber({ value, decimals = 0, duration = 1200 }) {
 
       if (progress < 1) {
         requestAnimationFrame(animate);
+      } else {
+        // Ensure final value is exactly correct
+        if (decimals > 0) {
+          setDisplay(numericValue.toFixed(decimals));
+        } else {
+          setDisplay(Math.round(numericValue).toLocaleString());
+        }
       }
     };
 

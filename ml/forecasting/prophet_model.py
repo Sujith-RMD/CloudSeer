@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import pandas as pd
 from prophet import Prophet
 
@@ -63,10 +65,21 @@ def train_and_forecast(historical_data: list[dict], horizon_minutes: int = 60) -
                 "upper": round(row["yhat_upper"], 5),
             }
         )
-        if row["yhat"] > 1.5 * current_avg and row["yhat_lower"] > current_avg: 
-            if not spike_warning:
-                spike_warning = True
-                spike_at = utc_time.isoformat() + "Z"
+
+    spike_at_candidates = [
+        row["timestamp"]
+        for row in forecast_list
+        if row["predicted_cost"] > current_avg * 1.2  # more sensitive
+    ]
+
+    now = datetime.now(timezone.utc)
+    future_spikes = [
+        ts
+        for ts in spike_at_candidates
+        if datetime.fromisoformat(ts.replace("Z", "+00:00")) > now
+    ]
+    spike_at = future_spikes[0] if future_spikes else None
+    spike_warning = spike_at is not None
     return {"forecast": forecast_list, "spike_warning": spike_warning, "spike_at": spike_at}
 
 

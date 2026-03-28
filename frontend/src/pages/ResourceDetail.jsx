@@ -1,12 +1,12 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { motion } from "framer-motion";
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Server, MapPin, Shield, Cpu, Network } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, Server, Cpu, DollarSign } from "lucide-react";
 import CostUtilChart from "../components/resource/CostUtilChart.jsx";
 import AnomalyLog from "../components/resource/AnomalyLog.jsx";
 import RemediationEvents from "../components/resource/RemediationEvents.jsx";
-import IntelligenceInsight from "../components/resource/IntelligenceInsight.jsx";
-import StatusDot from "../components/common/StatusDot.jsx";
+import usePolling from "../hooks/usePolling.js";
+import { api } from "../api/client.js";
 
 const staggerContainer = {
   hidden: { opacity: 0 },
@@ -27,7 +27,73 @@ const staggerItem = {
 };
 
 export default function ResourceDetail() {
-  const { id } = useParams();
+  const { id: routeResourceId } = useParams();
+  const { data } = usePolling(api.getMetrics, 10000, { resources: [] });
+  const { data: anomalyData } = usePolling(api.getAnomalies, 10000, { anomalies: [] });
+  const targetResourceId = useMemo(() => {
+    if (routeResourceId) {
+      return routeResourceId;
+    }
+    return data?.resources?.[0]?.id || "i-0da3659219976da09";
+  }, [routeResourceId, data]);
+
+  const resource = useMemo(() => {
+    if (!data?.resources?.length) {
+      return null;
+    }
+    return data.resources.find((entry) => entry.id === targetResourceId) || null;
+  }, [data, targetResourceId]);
+
+  const latestMetric = useMemo(() => {
+    const points = resource?.metrics || [];
+    return points.length ? points[points.length - 1] : null;
+  }, [resource]);
+
+  const costChartData = useMemo(() => {
+    const points = resource?.metrics || [];
+    return points.map((point) => ({
+      hour: new Date(point.timestamp).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      cost: Number(point.cost_usd) || 0,
+      isAnomaly: false,
+    }));
+  }, [resource]);
+
+  const currentCpu = latestMetric?.cpu;
+  const currentCost = latestMetric?.cost_usd;
+  const mtdSpend = useMemo(
+    () => (resource?.metrics || []).reduce((sum, point) => sum + (Number(point.cost_usd) || 0), 0),
+    [resource],
+  );
+
+  const displayedResourceId = resource?.id || targetResourceId;
+
+  const anomalyEvents = useMemo(() => {
+    const anomalies = anomalyData?.anomalies || [];
+    return anomalies
+      .filter((event) => event.resource_id === targetResourceId)
+      .map((event) => ({
+        title: event.type?.replaceAll("_", " ") || "Detected anomaly",
+        detail: event.claude_summary || `Recommended action: ${event.recommended_action}`,
+        icon: Cpu,
+        color: "text-error",
+        dotColor: "bg-error",
+      }));
+  }, [anomalyData]);
+
+  const remediationEvents = useMemo(() => {
+    const anomalies = anomalyData?.anomalies || [];
+    return anomalies
+      .filter((event) => event.resource_id === targetResourceId)
+      .map((event) => ({
+        action: (event.recommended_action || "unknown_action").replaceAll("_", " "),
+        resource: event.resource_id,
+        result: "Pending execution",
+        time: "Live",
+      }));
+  }, [anomalyData]);
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show">
@@ -76,29 +142,11 @@ export default function ResourceDetail() {
             </motion.div>
             <div>
               <h1 className="text-2xl font-headline font-extrabold text-on-surface tracking-tight mb-1">
-                Compute-Cluster-Alpha
+                {displayedResourceId}
               </h1>
               <p className="text-sm font-body text-on-surface-variant/60 max-w-xl">
-                Auto-scaling group managing critical API gateway services.
-                Current fleet size:{" "}
-                <span className="text-primary font-medium">14 instances</span>{" "}
-                across 3 availability zones.
+                Live EC2 data from CloudWatch metrics and cost estimator.
               </p>
-              <div className="flex items-center gap-5 mt-4">
-                <span className="flex items-center gap-2 text-[11px] font-label text-on-surface-variant/50">
-                  <MapPin className="w-3.5 h-3.5" /> us-east-1a/b/c
-                </span>
-                <span className="flex items-center gap-2 text-[11px] font-label text-on-surface-variant/50">
-                  <Shield className="w-3.5 h-3.5" /> Production
-                </span>
-                <span className="flex items-center gap-2 text-[11px] font-label text-tertiary/70">
-                  <StatusDot
-                    variant="healthy"
-                    className="!w-[6px] !h-[6px]"
-                  />
-                  Healthy
-                </span>
-              </div>
             </div>
           </div>
 
@@ -111,19 +159,19 @@ export default function ResourceDetail() {
               <div className="flex items-center gap-1.5 justify-end">
                 <Cpu className="w-3.5 h-3.5 text-primary/50" />
                 <span className="text-lg font-headline font-bold text-on-surface">
-                  67%
+                  {currentCpu != null ? `${Number(currentCpu).toFixed(1)}%` : "--"}
                 </span>
               </div>
             </div>
             <div className="h-8 w-px bg-outline-variant/10" />
             <div className="text-right">
               <span className="text-[9px] font-label text-on-surface-variant/40 uppercase tracking-wider block mb-1">
-                Network I/O
+                Current Cost
               </span>
               <div className="flex items-center gap-1.5 justify-end">
-                <Network className="w-3.5 h-3.5 text-secondary/50" />
+                <DollarSign className="w-3.5 h-3.5 text-secondary/50" />
                 <span className="text-lg font-headline font-bold text-on-surface">
-                  2.4Gb
+                  {currentCost != null ? `$${Number(currentCost).toFixed(4)}` : "--"}
                 </span>
               </div>
             </div>
@@ -133,18 +181,13 @@ export default function ResourceDetail() {
 
       {/* Cost chart */}
       <motion.div className="mb-8" variants={staggerItem}>
-        <CostUtilChart />
+        <CostUtilChart data={costChartData} mtdSpend={mtdSpend} />
       </motion.div>
 
       {/* Anomaly log + Remediation events */}
       <motion.div className="grid grid-cols-2 gap-6 mb-8" variants={staggerItem}>
-        <AnomalyLog />
-        <RemediationEvents />
-      </motion.div>
-
-      {/* Intelligence insight */}
-      <motion.div variants={staggerItem}>
-        <IntelligenceInsight />
+        <AnomalyLog events={anomalyEvents} />
+        <RemediationEvents events={remediationEvents} />
       </motion.div>
     </motion.div>
   );

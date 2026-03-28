@@ -9,7 +9,9 @@ class TimeSeriesStore:
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.create_table()
+        self.create_remediations_table()
         self.ensure_columns()
+        self.ensure_remediations_columns()
 
     def create_table(self):
         self.conn.execute("""
@@ -25,6 +27,23 @@ class TimeSeriesStore:
         """)
         self.conn.commit()
 
+    def create_remediations_table(self):
+        self.conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS remediations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp TEXT NOT NULL,
+                resource_id TEXT NOT NULL,
+                action_taken TEXT NOT NULL,
+                status TEXT NOT NULL,
+                before_cost REAL,
+                after_cost REAL,
+                details TEXT
+            )
+            """
+        )
+        self.conn.commit()
+
     def ensure_columns(self):
         cursor = self.conn.execute("PRAGMA table_info(metrics)")
         existing = {row[1] for row in cursor.fetchall()}
@@ -36,6 +55,21 @@ class TimeSeriesStore:
         for column, col_type in additions.items():
             if column not in existing:
                 self.conn.execute(f"ALTER TABLE metrics ADD COLUMN {column} {col_type}")
+        self.conn.commit()
+
+    def ensure_remediations_columns(self):
+        cursor = self.conn.execute("PRAGMA table_info(remediations)")
+        existing = {row[1] for row in cursor.fetchall()}
+        additions = {
+            "before_cost": "REAL",
+            "after_cost": "REAL",
+            "details": "TEXT",
+        }
+        for column, col_type in additions.items():
+            if column not in existing:
+                self.conn.execute(
+                    f"ALTER TABLE remediations ADD COLUMN {column} {col_type}"
+                )
         self.conn.commit()
 
     def insert(
@@ -61,4 +95,36 @@ class TimeSeriesStore:
         if limit:
             query += f" LIMIT {int(limit)}"
         cursor = self.conn.execute(query)
+        return cursor.fetchall()
+
+    def insert_remediation(
+        self,
+        timestamp,
+        resource_id,
+        action_taken,
+        status,
+        before_cost=None,
+        after_cost=None,
+        details=None,
+    ):
+        self.conn.execute(
+            """
+            INSERT INTO remediations (
+                timestamp, resource_id, action_taken, status, before_cost, after_cost, details
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (timestamp, resource_id, action_taken, status, before_cost, after_cost, details),
+        )
+        self.conn.commit()
+
+    def get_remediations(self, limit: int = 20):
+        cursor = self.conn.execute(
+            """
+            SELECT * FROM remediations
+            ORDER BY timestamp DESC
+            LIMIT ?
+            """,
+            (int(limit),),
+        )
         return cursor.fetchall()

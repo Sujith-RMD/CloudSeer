@@ -22,18 +22,3 @@ export const mockForecast = {
   spike_warning: true,
   spike_at: "2024-01-01T18:00:00Z"
 };
-
-export const mockAnomalies = {
-  anomalies: [
-    {
-      resource_id: "i-0abc123",
-      type: "idle_instance",
-      confidence: 0.91,
-      cost_impact_usd: 2.4,
-      recommended_action: "stop_instance",
-      auto_execute: false,
-      claude_summary:
-        "Your EC2 instance i-0abc123 has been idle for 47 minutes. Estimated waste: $2.40. Stopping it now would save approximately $172/month if this pattern continues."
-    }
-  ]
-};

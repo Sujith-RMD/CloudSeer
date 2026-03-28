@@ -1,0 +1,8 @@
+﻿C:\Users\yadav\OneDrive\Desktop\CloudSeer\AI_CONTEXT_BACKEND.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\AI_CONTEXT_DESIGN.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\AI_CONTEXT_FRONTEND.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\AI_CONTEXT_ML.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\PROJECT_MASTER.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\README.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\docs\demo_script.md
+C:\Users\yadav\OneDrive\Desktop\CloudSeer\ml\ML_STEPS.md

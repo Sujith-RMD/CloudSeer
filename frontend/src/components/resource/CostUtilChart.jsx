@@ -27,6 +27,8 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 export default function CostUtilChart({ data = [] }) {
   const anomalyPoint = data.find((d) => d.isAnomaly);
+  const currentCost = data.length ? Number(data[data.length - 1].cost) || 0 : null;
+  const totalSpend = data.reduce((sum, point) => sum + (Number(point.cost) || 0), 0);
 
   return (
     <div className="card-base p-6">
@@ -44,13 +46,17 @@ export default function CostUtilChart({ data = [] }) {
             <span className="text-[11px] font-label text-on-surface-variant uppercase tracking-wider block">
               MTD Spend
             </span>
-            <span className="text-lg font-headline font-bold text-on-surface">$4,281.40</span>
+            <span className="text-lg font-headline font-bold text-on-surface">
+              ${totalSpend.toFixed(4)}
+            </span>
           </div>
           <div>
             <span className="text-[11px] font-label text-on-surface-variant uppercase tracking-wider block">
-              Est. Savings
+              Current Cost
             </span>
-            <span className="text-lg font-headline font-bold text-tertiary">-$842.00</span>
+            <span className="text-lg font-headline font-bold text-tertiary">
+              {currentCost != null ? `$${currentCost.toFixed(4)}` : "--"}
+            </span>
           </div>
         </div>
       </div>

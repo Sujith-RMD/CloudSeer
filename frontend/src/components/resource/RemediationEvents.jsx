@@ -15,6 +15,12 @@ export default function RemediationEvents({ events = [] }) {
       </div>
 
       <div className="space-y-0">
+        {events.length === 0 && (
+          <p className="text-xs font-body text-on-surface-variant/70 py-2">
+            No live remediation events for this resource.
+          </p>
+        )}
+
         {events.map((event, i) => (
           <motion.div
             key={i}

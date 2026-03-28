@@ -21,12 +21,36 @@ export async function fetchAnomalies() {
   return getJson("/api/anomalies");
 }
 
-export async function fetchRemediate() {
+export async function remediate(resourceId, recommendedAction) {
   const response = await fetch(`${BASE_URL}/api/remediate`, {
     method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      resource_id: resourceId,
+      recommended_action: recommendedAction,
+    }),
   });
   if (!response.ok) {
     throw new Error(`Remediation request failed: ${response.status}`);
   }
   return response.json();
 }
+
+export async function fetchRemediations(limit = 20) {
+  return getJson(`/api/remediations?limit=${encodeURIComponent(limit)}`);
+}
+
+export async function fetchRemediate(resourceId, recommendedAction) {
+  return remediate(resourceId, recommendedAction);
+}
+
+export const api = {
+  getMetrics: fetchMetrics,
+  getForecast: fetchForecast,
+  getAnomalies: fetchAnomalies,
+  getRemediations: fetchRemediations,
+  fetchAnomalies,
+  remediate,
+};

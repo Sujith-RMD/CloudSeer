@@ -1,63 +1,149 @@
-import React from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, ArrowRight, Zap } from "lucide-react";
 import StatusDot from "../common/StatusDot.jsx";
+import { api } from "../../api/client.js";
 
-const demoAnomalies = [
-  {
-    id: 1,
-    title: "EC2 Burst Spend Spike",
-    description:
-      "Unusual CPU credit depletion on dev cluster. Recommended action: Terminate rogue Jenkins job #9812.",
-    severity: "critical",
-    confidence: 0.94,
-    costImpact: "$2.40/hr",
-  },
-  {
-    id: 2,
-    title: "Zombie S3 Buckets",
-    description:
-      "Identified 14 buckets with 0 access in 90 days. Estimated monthly waste: $214.50.",
-    severity: "high",
-    confidence: 0.88,
-    costImpact: "$214.50/mo",
-  },
-  {
-    id: 3,
-    title: "Reserved Instance Mismatch",
-    description:
-      "Current RI coverage is at 74%. Purchase 4 more m5.xlarge instances to save 32%.",
-    severity: "medium",
-    confidence: 0.79,
-    costImpact: "$1,240/mo",
-  },
-];
+export function AnomalyCard({ anomaly, onRemediated }) {
+  const [status, setStatus] = useState("idle");
+  const [savedAmount] = useState(anomaly.cost_impact_usd);
 
-const severityConfig = {
-  critical: {
-    badge: "bg-error/12 text-error border border-error/20",
-    icon: "text-error",
-    glow: "rgba(255, 113, 108, 0.08)",
-  },
-  high: {
-    badge: "bg-error/8 text-error-dim border border-error-dim/15",
-    icon: "text-error-dim",
-    glow: "rgba(215, 56, 59, 0.06)",
-  },
-  medium: {
-    badge: "bg-primary/8 text-primary border border-primary/15",
-    icon: "text-primary",
-    glow: "rgba(133, 173, 255, 0.06)",
-  },
-  low: {
-    badge: "bg-on-surface-variant/8 text-on-surface-variant border border-on-surface-variant/10",
-    icon: "text-on-surface-variant",
-    glow: "transparent",
-  },
-};
+  async function handleFix() {
+    setStatus("loading");
+    try {
+      await api.remediate(anomaly.resource_id, anomaly.recommended_action);
+      if (onRemediated) {
+        await onRemediated();
+      }
+      setTimeout(() => setStatus("fixed"), 800);
+    } catch (e) {
+      setStatus("idle");
+    }
+  }
 
-export default function AnomalyFeed({ anomalies = [] }) {
-  const list = anomalies.map((a, idx) => ({ id: idx + 1, title: `${a.type} on ${a.resource_id}`, description: a.claude_summary, severity: a.confidence >= 0.9 ? "critical" : a.confidence >= 0.8 ? "high" : "medium", confidence: Number(a.confidence || 0), costImpact: `${Number(a.cost_impact_usd || 0).toFixed(2)}/hr` }));
+  if (status === "fixed") {
+    return (
+      <div style={{
+        background: "rgba(0,255,163,0.08)",
+        border: "1px solid rgba(0,255,163,0.4)",
+        borderRadius: "12px",
+        padding: "20px",
+        borderLeft: "3px solid #00FFA3",
+        transition: "all 0.5s ease"
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ color: "#00FFA3", fontWeight: 700, fontSize: "14px", marginBottom: "6px" }}>
+              ✓ REMEDIATED - {anomaly.resource_id}
+            </div>
+            <div style={{ fontFamily: "monospace", fontSize: "12px", color: "#6B7A99" }}>
+              {anomaly.recommended_action.replace(/_/g, " ").toUpperCase()} · executed via boto3
+            </div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontFamily: "monospace", fontSize: "11px", color: "#6B7A99", textDecoration: "line-through" }}>
+              ${savedAmount}/mo
+            </div>
+            <div style={{ color: "#00FFA3", fontSize: "22px", fontWeight: 800 }}>
+              $0.00
+            </div>
+            <div style={{ color: "#00FFA3", fontSize: "11px", fontFamily: "monospace" }}>
+              SAVED ${savedAmount}/mo
+            </div>
+          </div>
+        </div>
+        <div style={{
+          marginTop: "12px", padding: "10px 14px",
+          background: "rgba(0,255,163,0.05)", borderRadius: "8px",
+          fontFamily: "monospace", fontSize: "12px", color: "#9CA3AF",
+          lineHeight: "1.6"
+        }}>
+          {anomaly.claude_summary}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      background: "rgba(255,71,87,0.06)",
+      border: "1px solid rgba(255,71,87,0.3)",
+      borderRadius: "12px",
+      padding: "20px",
+      borderLeft: "3px solid #FF4757"
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+            <span style={{
+              background: "rgba(255,71,87,0.15)", color: "#FF4757",
+              borderRadius: "4px", padding: "2px 8px",
+              fontFamily: "monospace", fontSize: "10px", letterSpacing: "0.1em"
+            }}>
+              {anomaly.anomaly_type.replace(/_/g, " ").toUpperCase()}
+            </span>
+            <span style={{ fontFamily: "monospace", fontSize: "11px", color: "#6B7A99" }}>
+              {anomaly.resource_id}
+            </span>
+          </div>
+          <div style={{ fontFamily: "monospace", fontSize: "12px", color: "#9CA3AF", lineHeight: "1.6" }}>
+            {anomaly.claude_summary}
+          </div>
+        </div>
+        <div style={{ textAlign: "right", flexShrink: 0, marginLeft: "16px" }}>
+          <div style={{ color: "#FF4757", fontSize: "22px", fontWeight: 800 }}>
+            ${anomaly.cost_impact_usd}
+          </div>
+          <div style={{ fontFamily: "monospace", fontSize: "10px", color: "#6B7A99" }}>
+            /month waste
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: "14px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+          <span style={{ fontFamily: "monospace", fontSize: "10px", color: "#6B7A99", letterSpacing: "0.1em" }}>
+            CONFIDENCE
+          </span>
+          <span style={{ fontFamily: "monospace", fontSize: "11px", color: "#FF4757", fontWeight: 700 }}>
+            {Math.round(anomaly.confidence * 100)}%
+          </span>
+        </div>
+        <div style={{ height: "4px", background: "rgba(255,255,255,0.08)", borderRadius: "2px" }}>
+          <div style={{
+            height: "100%", borderRadius: "2px", background: "#FF4757",
+            width: `${anomaly.confidence * 100}%`,
+            transition: "width 1s ease", boxShadow: "0 0 8px rgba(255,71,87,0.5)"
+          }} />
+        </div>
+      </div>
+
+      <button
+        onClick={handleFix}
+        disabled={status === "loading"}
+        style={{
+          width: "100%", padding: "10px",
+          background: status === "loading" ? "rgba(0,212,255,0.1)" : "rgba(0,212,255,0.15)",
+          border: "1px solid rgba(0,212,255,0.4)",
+          borderRadius: "8px", color: "#00D4FF",
+          fontFamily: "monospace", fontSize: "12px", fontWeight: 700,
+          cursor: status === "loading" ? "not-allowed" : "pointer",
+          letterSpacing: "0.05em", transition: "all 0.2s"
+        }}
+      >
+        {status === "loading" ? "⟳  EXECUTING ON AWS..." : `⚡  AUTO-FIX - ${anomaly.recommended_action.replace(/_/g, " ").toUpperCase()}`}
+      </button>
+    </div>
+  );
+}
+
+export default function AnomalyFeed({ anomalies = [], onRemediated }) {
+  const list = anomalies.map((anomaly, idx) => ({
+    ...anomaly,
+    id: `${anomaly.resource_id || "anomaly"}-${idx}`,
+    anomaly_type: anomaly.anomaly_type || anomaly.type || "unknown",
+    confidence: Number(anomaly.confidence || 0),
+    cost_impact_usd: Number(anomaly.cost_impact_usd || 0).toFixed(2),
+  }));
 
   return (
     <motion.div
@@ -86,74 +172,16 @@ export default function AnomalyFeed({ anomalies = [] }) {
       </div>
 
       <div className="space-y-3">
-        {list.map((a, i) => {
-          const config = severityConfig[a.severity] || severityConfig.medium;
-          return (
-            <motion.div
-              key={a.id}
-              className="p-4 rounded-xl transition-all cursor-pointer group relative overflow-hidden"
-              style={{
-                background: "rgba(25, 25, 28, 0.6)",
-              }}
-              initial={{ opacity: 0, x: 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 + i * 0.1, duration: 0.35 }}
-              whileHover={{
-                background: "rgba(31, 31, 34, 0.8)",
-                x: 3,
-              }}
-            >
-              {/* Left severity accent */}
-              <div
-                className="absolute left-0 top-0 bottom-0 w-[2px] rounded-r-full opacity-60"
-                style={{
-                  background:
-                    a.severity === "critical"
-                      ? "#ff716c"
-                      : a.severity === "high"
-                        ? "#d7383b"
-                        : "#85adff",
-                }}
-              />
-
-              <div className="flex items-start justify-between mb-2 pl-2">
-                <div className="flex items-center gap-2">
-                  <Zap
-                    className={`w-3.5 h-3.5 ${config.icon}`}
-                  />
-                  <h4 className="text-sm font-headline font-semibold text-on-surface">
-                    {a.title}
-                  </h4>
-                </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[9px] font-label uppercase tracking-wider ${config.badge}`}
-                >
-                  {a.severity}
-                </span>
-              </div>
-              <p className="text-[11px] font-body text-on-surface-variant/60 leading-relaxed mb-3 pl-2">
-                {a.description}
-              </p>
-              <div className="flex items-center justify-between pl-2">
-                <div className="flex items-center gap-4 text-[10px] font-label text-on-surface-variant/50">
-                  <span>
-                    Confidence:{" "}
-                    <span className="text-on-surface font-semibold">
-                      {(a.confidence * 100).toFixed(0)}%
-                    </span>
-                  </span>
-                  <span>
-                    Impact:{" "}
-                    <span className="text-error font-semibold">
-                      {a.costImpact}
-                    </span>
-                  </span>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-on-surface-variant/20 group-hover:text-primary/60 group-hover:translate-x-1 transition-all" />
-              </div>
-            </motion.div>
-          );
-        })}
+        {list.map((anomaly, i) => (
+          <motion.div
+            key={anomaly.id}
+            initial={{ opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 + i * 0.1, duration: 0.35 }}
+          >
+            <AnomalyCard anomaly={anomaly} onRemediated={onRemediated} />
+          </motion.div>
+        ))}
       </div>
     </motion.div>
   );

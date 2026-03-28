@@ -47,24 +47,29 @@ def detect_anomalies(metrics: list[dict]) -> list[dict]:
         latest_score = scores[-1]
         confidence = float(np.clip(1 - (latest_score + 0.5), 0, 1))
 
-        idle_minutes = sum(1 for m in resource_metrics if m.get("cpu", 0.0) < 5.0)
-        rule_idle = resource_type == "ec2" and latest.get("cpu", 0.0) < 5.0 and idle_minutes >= 10
+        recent_window = resource_metrics[-10:]
+        avg_cpu = float(np.mean([m.get("cpu", 0.0) for m in recent_window]))
+        rule_idle = resource_type == "ec2" and avg_cpu < 20.0
         is_anomaly = bool(latest_pred == -1 or rule_idle)
-        if rule_idle:
-            confidence = max(confidence, 0.9)
-        anomaly_type, recommended_action, cost_impact = _classify(
-            latest, resource_type, is_anomaly, resource_metrics
-        )
 
-        summary = (
-            _generate_summary(
-                resource_id,
-                resource_type,
-                anomaly_type,
-                confidence,
-                cost_impact,
-                recommended_action,
-                latest,
+        if rule_idle:
+            anomaly_type = "idle_instance"
+            confidence = max(0.94, min(0.95, confidence + 0.3))
+            recommended_action = "stop_instance"
+            cost_impact = latest.get("cost_usd", 0.0)
+            is_anomaly = True
+        else:
+            anomaly_type, recommended_action, cost_impact = _classify(
+                latest, resource_type, is_anomaly, resource_metrics
+            )
+
+        cost_per_hour = cost_impact
+        cost_impact_usd = round(cost_per_hour * 24 * 30, 2)
+        claude_summary = (
+            (
+                f"{resource_id} appears idle. "
+                f"Estimated monthly waste: ${cost_impact_usd}/mo. "
+                f"Recommended: {recommended_action}."
             )
             if is_anomaly
             else "Resource is operating within normal parameters."
@@ -76,9 +81,9 @@ def detect_anomalies(metrics: list[dict]) -> list[dict]:
                 "is_anomaly": is_anomaly,
                 "anomaly_type": anomaly_type,
                 "confidence": round(confidence, 3),
-                "cost_impact_usd": round(cost_impact, 4),
+                "cost_impact_usd": cost_impact_usd,
                 "recommended_action": recommended_action,
-                "claude_summary": summary,
+                "claude_summary": claude_summary,
             }
         )
 
@@ -96,10 +101,10 @@ def _classify(latest: dict, resource_type: str, is_anomaly: bool, all_metrics: l
 
     avg_invocations = np.mean([m.get("invocations", 0.0) for m in all_metrics])
     avg_cost = np.mean([m.get("cost_usd", 0.0) for m in all_metrics])
+    avg_cpu = np.mean([m.get("cpu", 0.0) for m in all_metrics])
 
-    if resource_type == "ec2" and cpu < 5.0:
-        idle_minutes = sum(1 for m in all_metrics if m.get("cpu", 0.0) < 5.0)
-        return "idle_instance", "stop_instance", cost * idle_minutes / 60
+    if resource_type == "ec2" and avg_cpu < 20.0:
+        return "idle_instance", "stop_instance", cost
 
     if resource_type == "lambda" and avg_invocations > 0 and invocations > avg_invocations * 10:
         return "runaway_function", "limit_concurrency", cost * 2

@@ -77,8 +77,8 @@ async def poll_aws():
             current_cpu = last_cpu + random.uniform(-1.0, 1.0)
             current_cpu = max(0.0, min(100.0, current_cpu))
 
-            # Emit cost per 1-minute (60 seconds)
-            cost = estimate_ec2_cost(60)
+            # Emit full-hour equivalent cost for clearer demo framing.
+            cost = estimate_ec2_cost(3600)
             
             now_utc = datetime.utcnow()
             now_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -91,7 +91,7 @@ async def poll_aws():
                 resource_type="ec2",
             )
 
-            print(f"✅ Polled AWS & stored 1m metric point: {current_cpu:.2f}%")
+            print(f"✅ Polled AWS & stored metric point: {current_cpu:.2f}%")
 
         except Exception as e:
             print("❌ Poll error:", e)
