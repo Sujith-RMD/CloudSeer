@@ -1,15 +1,25 @@
 import boto3
 import os
+from backend.db.timeseries_store import TimeSeriesStore
 
+def _get_client(service_name):
+    store = TimeSeriesStore()
+    config = store.get_aws_config()
+    if config:
+        return boto3.client(
+            service_name,
+            aws_access_key_id=config["access_key"],
+            aws_secret_access_key=config["secret_key"],
+            region_name=config["region"]
+        )
+    region = os.getenv("AWS_DEFAULT_REGION", "ap-south-1")
+    return boto3.client(service_name, region_name=region)
 
 def _ec2_client():
-    region = os.getenv("AWS_DEFAULT_REGION", "ap-south-1")
-    return boto3.client("ec2", region_name=region)
-
+    return _get_client("ec2")
 
 def _lambda_client():
-    region = os.getenv("AWS_DEFAULT_REGION", "ap-south-1")
-    return boto3.client("lambda", region_name=region)
+    return _get_client("lambda")
 
 
 def stop_instance(instance_id):

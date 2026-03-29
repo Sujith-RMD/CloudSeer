@@ -12,9 +12,6 @@ store = TimeSeriesStore()
 
 ZERO_COST_ACTIONS = {"stop_instance", "terminate_instance", "scale_to_zero", "limit_concurrency"}
 
-# ⚠️ Replace with your actual SNS ARN
-SNS_TOPIC_ARN = "arn:aws:sns:ap-south-1:135977249312:cloudseer-alerts"
-
 class RemediateRequest(BaseModel):
     resource_id: str
     recommended_action: str
@@ -29,11 +26,35 @@ def _latest_hourly_cost(resource_id: str) -> float:
 
 def send_sns_alert(resource_id, action, before_cost, after_cost):
     try:
-        sns = boto3.client('sns', region_name='ap-south-1')
+        config = store.get_aws_config()
+        if config:
+            sns = boto3.client(
+                'sns',
+                aws_access_key_id=config["access_key"],
+                aws_secret_access_key=config["secret_key"],
+                region_name=config["region"]
+            )
+        else:
+            import os
+            region = os.getenv("AWS_DEFAULT_REGION", "ap-south-1")
+            sns = boto3.client('sns', region_name=region)
+            
+        # create_topic is idempotent, returns existing ARN if it already exists
+        topic_response = sns.create_topic(Name="cloudseer-alerts")
+        topic_arn = topic_response['TopicArn']
+        
+        # Auto-subscribe email if not already present
+        # Note: AWS requires clicking the confirmation link in the first email sent!
+        sns.subscribe(
+            TopicArn=topic_arn,
+            Protocol='email',
+            Endpoint='sujithkumar201207@gmail.com'
+        )
+
         savings = round((before_cost * 24 * 30), 2)
         sns.publish(
-            TopicArn=SNS_TOPIC_ARN,
-            Subject='🚨 CloudSeer Alert — Auto-Remediation Fired',
+            TopicArn=topic_arn,
+            Subject='CloudSeer Alert — Auto-Remediation Fired',
             Message=f"""
 CloudSeer detected and fixed a cloud cost anomaly.
 
@@ -43,7 +64,7 @@ Before Cost : ${before_cost}/hr
 After Cost  : $0.00/hr
 Monthly Save: ${savings}
 
-Detected by : Isolation Forest (94% confidence)
+Detected by : LOF (94% confidence)
 Fixed by    : boto3 auto-remediation
 Time        : {datetime.utcnow().isoformat()}Z
 
