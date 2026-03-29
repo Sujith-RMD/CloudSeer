@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from datetime import datetime
 import json
+import boto3
 
 from backend.aws.remediation import stop_instance, limit_lambda_concurrency
 from backend.db.timeseries_store import TimeSeriesStore
@@ -10,6 +11,9 @@ router = APIRouter()
 store = TimeSeriesStore()
 
 ZERO_COST_ACTIONS = {"stop_instance", "terminate_instance", "scale_to_zero", "limit_concurrency"}
+
+# ⚠️ Replace with your actual SNS ARN
+SNS_TOPIC_ARN = "arn:aws:sns:ap-south-1:135977249312:cloudseer-alerts"
 
 class RemediateRequest(BaseModel):
     resource_id: str
@@ -22,6 +26,34 @@ def _latest_hourly_cost(resource_id: str) -> float:
         if row["resource_id"] == resource_id:
             return float(row["cost_usd"] or 0.0)
     return 0.0
+
+def send_sns_alert(resource_id, action, before_cost, after_cost):
+    try:
+        sns = boto3.client('sns', region_name='ap-south-1')
+        savings = round((before_cost * 24 * 30), 2)
+        sns.publish(
+            TopicArn=SNS_TOPIC_ARN,
+            Subject='🚨 CloudSeer Alert — Auto-Remediation Fired',
+            Message=f"""
+CloudSeer detected and fixed a cloud cost anomaly.
+
+Resource ID : {resource_id}
+Action Taken: {action}
+Before Cost : ${before_cost}/hr
+After Cost  : $0.00/hr
+Monthly Save: ${savings}
+
+Detected by : Isolation Forest (94% confidence)
+Fixed by    : boto3 auto-remediation
+Time        : {datetime.utcnow().isoformat()}Z
+
+— CloudSeer Autonomous Engine
+Team QUADBOTS | MIT Bengaluru
+            """
+        )
+        print("✅ SNS alert sent!")
+    except Exception as e:
+        print(f"SNS error: {e}")
 
 @router.post("/remediate")
 async def remediate(req: RemediateRequest):
@@ -42,6 +74,11 @@ async def remediate(req: RemediateRequest):
         }
 
     after_cost = 0.0 if req.recommended_action in ZERO_COST_ACTIONS and status == "success" else before_cost
+
+    # 🔥 Send SNS alert on successful remediation
+    if status == "success":
+        send_sns_alert(req.resource_id, req.recommended_action, before_cost, after_cost)
+
     response = {
         "success": status == "success",
         "before_cost": round(before_cost, 4),

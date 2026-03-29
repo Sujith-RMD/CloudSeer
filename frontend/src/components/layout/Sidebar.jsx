@@ -12,6 +12,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { fetchMetrics } from "../../api/client.js";
+import logoUrl from "../../assets/cloudseer-logo.png.png";
 
 const navItems = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard", badge: null },
@@ -109,25 +110,11 @@ export default function Sidebar() {
         transition={{ duration: 0.5 }}
       >
         <motion.div
-          className="w-10 h-10 rounded-xl flex items-center justify-center relative"
-          style={{
-            background: "linear-gradient(135deg, #85adff, #6e9fff)",
-            boxShadow: "0 0 25px rgba(133, 173, 255, 0.3)",
-          }}
-          whileHover={{ scale: 1.08, rotate: 5 }}
+          className="w-10 h-10 flex items-center justify-center -ml-2"
+          whileHover={{ scale: 1.05 }}
           transition={{ type: "spring", stiffness: 400 }}
         >
-          <Eye className="w-5 h-5 text-[#002c66]" />
-          {/* Breathing ring */}
-          <motion.div
-            className="absolute inset-0 rounded-xl"
-            style={{ border: "2px solid rgba(133, 173, 255, 0.3)" }}
-            animate={{
-              scale: [1, 1.2, 1],
-              opacity: [0.5, 0, 0.5],
-            }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          />
+          <img src={logoUrl} alt="CloudSeer Logo" className="w-[48px] h-[48px] object-contain max-w-none" />
         </motion.div>
         <div>
           <h1 className="font-headline text-[15px] font-bold text-on-surface tracking-tight leading-none">
