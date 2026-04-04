@@ -1,6 +1,7 @@
 <div align="center">
   <h1>🌩️ CloudSeer</h1>
   <p><strong>Proactive Cloud Cost Intelligence & Auto-Remediation Platform</strong></p>
+  <p>🥉 <strong>3rd Place Winner @ TechSolstice — MIT BLR's Biggest Tech Fest Hackathon</strong></p>
 
   <p>
     <a href="#features">Features</a> •
