@@ -19,7 +19,7 @@
 
 - **Real-Time Telemetry Ingestion:** Continuous background polling of AWS CloudWatch metrics.
 - **Cost Estimation:** Translates raw resource utilization into immediate USD cost-impact metrics.
-- **ML Anomaly Detection:** Utilizes Isolation Forest algorithms to detect idle resources or unexpected utilization spikes.
+- **ML Anomaly Detection:** Utilizes Local Outlier Factor (LOF) algorithms to detect idle resources or unexpected utilization spikes.
 - **AI-Powered Forecasting:** Leverages Prophet to model continuous cost trajectories and provide early spike warnings.
 - **One-Click Remediation:** Stop expensive or idle EC2 instances instantly via the API and operator console.
 - **Seamless Operator Console:** A gorgeous React-based control plane featuring Recharts visualization and Framer Motion animations.
@@ -31,7 +31,7 @@
 | -------------- | --------------------------------------------------------------------------------------------------- |
 | **Frontend**   | React 18, Vite 5, React Router 7, Tailwind CSS, Recharts, Framer Motion                             |
 | **Backend**    | Python 3, FastAPI, Uvicorn, Boto3 (AWS SDK), SQLite, Pydantic                                       |
-| **Machine Learning**| scikit-learn (Isolation Forest), Prophet, pandas, numpy                                           |
+| **Machine Learning**| scikit-learn, LOF, Prophet, pandas, numpy                                           |
 
 ## 🚀 Quick Start
 
@@ -82,7 +82,7 @@ The frontend will be available at [http://localhost:5173](http://localhost:5173)
 graph LR
   A[AWS CloudWatch] -->|poll_aws every 60s| B(Backend: API & Poller)
   B --> C[(SQLite: cloudseer.db)]
-  C --> D[ML: Isolation Forest & Prophet]
+  C --> D[ML: LOF & Prophet]
   D --> B
   B -->|REST API| E[Frontend: React Dashboard]
   E -->|remediate intent| B
@@ -95,7 +95,7 @@ Base URL: `http://localhost:8000`
 
 - `GET /api/metrics`: Polls the database for real-time cost and telemetry metrics.
 - `GET /api/forecast`: Runs Prophet modeling over historical data to return dynamic forecasts and spike warnings.
-- `GET /api/anomalies`: Runs Isolation Forest inference and generates AI-driven summaries of cost drift.
+- `GET /api/anomalies`: Runs Local Outlier Factor (LOF) inference and generates AI-driven summaries of cost drift.
 - `POST /api/remediate`: Executes a state-mutating remediation against the AWS cloud (e.g. stopping an idle EC2 instance).
 - `GET /api/remediations`: Returns a historical log of system-applied remediations.
 
