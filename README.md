@@ -1,48 +1,70 @@
-# CloudSeer
+<div align="center">
+  <h1>🌩️ CloudSeer</h1>
+  <p><strong>Proactive Cloud Cost Intelligence & Auto-Remediation Platform</strong></p>
 
-CloudSeer is a real-time cloud cost intelligence product.
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#architecture">Architecture</a> •
+    <a href="#api-reference">API Overview</a> •
+    <a href="#documentation">Documentation</a>
+  </p>
+</div>
 
-It continuously ingests AWS telemetry, estimates cost, detects anomalies, forecasts near-term spend, and supports one-click remediation through a React operator console.
+---
 
-Date of this context snapshot: March 28, 2026 (Updated with finalized UI/ML fixes).
+**CloudSeer** is a next-generation cloud cost intelligence platform that shifts cloud cost management from *reactive* monthly reviews to *proactive* real-time control. By continuously ingesting AWS telemetry (such as CloudWatch CPU metrics), CloudSeer estimates costs, detects anomalies using Machine Learning, models near-term spending forecasts, and enables **one-click auto-remediation** directly from a modern React dashboard.
 
-## What Is Working Today
+## ✨ Features
 
-- Live CloudWatch polling loop in backend startup flow.
-- SQLite time-series persistence via `cloudseer.db`.
-- Production API routes:
-	- `GET /api/metrics`
-	- `GET /api/forecast`
-	- `GET /api/anomalies`
-	- `POST /api/remediate`
-- ML-backed anomaly detection and forecasting integrated into API routes.
-- Frontend route-complete control plane with dashboard, anomaly, automation, resource detail, and reports pages.
+- **Real-Time Telemetry Ingestion:** Continuous background polling of AWS CloudWatch metrics.
+- **Cost Estimation:** Translates raw resource utilization into immediate USD cost-impact metrics.
+- **ML Anomaly Detection:** Utilizes Isolation Forest algorithms to detect idle resources or unexpected utilization spikes.
+- **AI-Powered Forecasting:** Leverages Prophet to model continuous cost trajectories and provide early spike warnings.
+- **One-Click Remediation:** Stop expensive or idle EC2 instances instantly via the API and operator console.
+- **Seamless Operator Console:** A gorgeous React-based control plane featuring Recharts visualization and Framer Motion animations.
+- **GenAI Summaries:** Integrates with Anthropic's Claude to provide human-readable root-cause analyses of anomalous events.
 
-## Quick Start
+## 🛠️ Technology Stack
 
-### 1) Backend
+| Layer          | Technologies Used                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| **Frontend**   | React 18, Vite 5, React Router 7, Tailwind CSS, Recharts, Framer Motion                             |
+| **Backend**    | Python 3, FastAPI, Uvicorn, Boto3 (AWS SDK), SQLite, Pydantic                                       |
+| **Machine Learning**| scikit-learn (Isolation Forest), Prophet, pandas, numpy                                           |
+
+## 🚀 Quick Start
+
+### 1. Start the Backend
+
+The Python backend runs the API, machine learning inference, and the automated AWS polling loop.
 
 ```bash
 cd backend
+python -m venv venv
+# On Windows: venv\Scripts\activate
+# On Mac/Linux: source venv/bin/activate
+
 pip install -r requirements.txt
+```
+
+Create a `backend/.env` file with your credentials:
+```env
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+# Default region if omitted is ap-south-1
+AWS_DEFAULT_REGION=ap-south-1
+ANTHROPIC_API_KEY=your_anthropic_key
+```
+
+Run the API:
+```bash
 uvicorn api.main:app --reload --port 8000
 ```
 
-Create `backend/.env`:
+### 2. Start the Frontend
 
-```env
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-AWS_DEFAULT_REGION=ap-south-1
-ANTHROPIC_API_KEY=...
-```
-
-Notes:
-
-- `AWS_DEFAULT_REGION` defaults to `ap-south-1` if missing.
-- Runtime code currently hardcodes an EC2 instance ID for polling/remediation.
-
-### 2) Frontend
+The Vite dev server runs the high-performance React dashboard.
 
 ```bash
 cd frontend
@@ -50,33 +72,49 @@ npm install
 npm run dev
 ```
 
-Frontend local URL: `http://localhost:5173`
-Backend base URL in frontend client: `http://localhost:8000` (hardcoded today).
+The frontend will be available at [http://localhost:5173](http://localhost:5173). 
 
-### 3) ML Local Environment
+> **Note:** The frontend strictly communicates with the backend available at `http://localhost:8000`.
 
-```bash
-cd ml
-pip install -r requirements.txt
+## 🏗️ Architecture
+
+```mermaid
+graph LR
+  A[AWS CloudWatch] -->|poll_aws every 60s| B(Backend: API & Poller)
+  B --> C[(SQLite: cloudseer.db)]
+  C --> D[ML: Isolation Forest & Prophet]
+  D --> B
+  B -->|REST API| E[Frontend: React Dashboard]
+  E -->|remediate intent| B
+  B -->|StopInstance| A
 ```
 
-## Documentation Map
+## 📡 API Overview
 
-- `PROJECT_MASTER.md`: Full end-to-end product context for handoff and prompts.
-- `AI_CONTEXT_BACKEND.md`: API, storage, polling, and remediation behavior.
-- `AI_CONTEXT_FRONTEND.md`: routes, data flow, components, UX behavior.
-- `AI_CONTEXT_ML.md`: anomaly and forecast pipeline details.
-- `AI_CONTEXT_DESIGN.md`: current visual system and UX intent.
-- `ml/ML_STEPS.md`: ML status and execution backlog.
-- `demo_script.md`: 5-7 minute demo narrative.
+Base URL: `http://localhost:8000`
 
-## Recommended Claude Handoff Order
+- `GET /api/metrics`: Polls the database for real-time cost and telemetry metrics.
+- `GET /api/forecast`: Runs Prophet modeling over historical data to return dynamic forecasts and spike warnings.
+- `GET /api/anomalies`: Runs Isolation Forest inference and generates AI-driven summaries of cost drift.
+- `POST /api/remediate`: Executes a state-mutating remediation against the AWS cloud (e.g. stopping an idle EC2 instance).
+- `GET /api/remediations`: Returns a historical log of system-applied remediations.
 
-1. `PROJECT_MASTER.md`
-2. `AI_CONTEXT_BACKEND.md`
-3. `AI_CONTEXT_FRONTEND.md`
-4. `AI_CONTEXT_ML.md`
-5. `AI_CONTEXT_DESIGN.md`
-6. `demo_script.md`
+## 📚 Technical Documentation Map
 
-This order gives Claude strategic context first, then implementation truth.
+For AI agents and new contributors diving deep into the codebase, refer to the source-of-truth documents:
+
+- 📖 **`PROJECT_MASTER.md`**: Full end-to-end product context and platform architecture.
+- ⚙️ **`AI_CONTEXT_BACKEND.md`**: API contracts, storage engine, background polling, and AWS remediation behavior.
+- 🎨 **`AI_CONTEXT_FRONTEND.md`**: Routes, data fetching, component catalog, and UX behavior.
+- 🧠 **`AI_CONTEXT_ML.md`**: Anomaly detection logic, forecast pipeline details, and ML ops backlog.
+- ✨ **`AI_CONTEXT_DESIGN.md`**: The visual system, CSS layout structures, and behavioral animations.
+- 🎬 **`demo_script.md`**: Prescribed narrative for platform demonstrations.
+
+## 🛡️ Best Practices & Known Constraints
+
+- **Demo State:** Currently, the platform operates against hardcoded core variables (e.g., specific EC2 instance IDs and `localhost:8000` base URLs) for demo stability. 
+- **Database:** Time-series telemetry currently utilizes local SQLite. For scale, this should migrate to a dedicated time-series engine (e.g., TimescaleDB).
+- **Security:** Do not commit your `.env` files. Ensure you have properly scoped AWS IAM roles exclusively permitting necessary read (CloudWatch) and limited write (EC2 Stop) states.
+
+---
+*Built to transform cloud bills into proactive engineering action.*
