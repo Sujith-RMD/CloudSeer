@@ -1,21 +1,100 @@
+# ------------------------------
+# OS / File Explorer
+# ------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ------------------------------
+# Editor / IDE
+# ------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.code-workspace
+
+# ------------------------------
+# Logs / Runtime
+# ------------------------------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ------------------------------
+# Environment / Secrets
+# ------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# ------------------------------
 # Python
+# ------------------------------
 __pycache__/
 *.py[cod]
 *.class
+*.so
+
+# Virtual environments
 venv/
 .venv/
 env/
-.env
+ENV/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ------------------------------
+# Node / Frontend (Vite)
+# ------------------------------
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+
+# Build outputs and caches
+frontend/dist/
+frontend/.vite/
+coverage/
+
+# ------------------------------
+# Project-local generated artifacts
+# ------------------------------
 out.json
 test_out.txt
+audit_results.txt
+test_results.txt
 
-# Node
-node_modules/
-dist/
-build/
-.npm
-*.log
+# Local temporary files
+*.tmp
+*.temp
 
-# OS
-.DS_Store
-Thumbs.db
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
